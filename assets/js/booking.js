@@ -2,8 +2,7 @@
  * Elementor Calendar Integration — front-end.
  *
  * Bouwt de stap-voor-stap boekingsflow en het beheerscherm
- * (annuleren/verzetten) op basis van de data-attributen die de widget
- * en de shortcode meegeven.
+ * (annuleren/verzetten). Vanilla JS, geen afhankelijkheden.
  */
 ( function () {
 	'use strict';
@@ -32,12 +31,26 @@
 		}
 	}
 
+	function toggleError( input, ok ) {
+		if ( ! input ) {
+			return;
+		}
+		if ( ok ) {
+			input.classList.remove( 'has-error' );
+		} else {
+			input.classList.add( 'has-error' );
+		}
+	}
+
 	function request( endpoint, payload ) {
+		// Bewust géén X-WP-Nonce: de endpoints zijn publiek (bezoekers boeken
+		// anoniem) en een verlopen nonce achter een pagina-cache zou anders
+		// een 403 geven. Spambescherming loopt via het honeypot-veld.
 		return fetch( CFG.rest + endpoint, {
 			method: 'POST',
+			credentials: 'omit',
 			headers: {
-				'Content-Type': 'application/json',
-				'X-WP-Nonce': CFG.nonce || ''
+				'Content-Type': 'application/json'
 			},
 			body: JSON.stringify( payload || {} )
 		} ).then( function ( res ) {
@@ -49,8 +62,74 @@
 		} );
 	}
 
-	function fmtSummary( service, dayLabel, timeLabel ) {
-		return service + ' — ' + dayLabel + ', ' + timeLabel;
+	/**
+	 * Bouw een datum/tijd-picker (datumpillen + tijdenraster).
+	 *
+	 * @param {Array}    days        Dagen met slots.
+	 * @param {Function} onPick      Callback(slot, day).
+	 * @param {string}   emptyText   Tekst als er geen slots zijn.
+	 * @param {string}   timesLabel  Label boven de tijden.
+	 * @return {HTMLElement}
+	 */
+	function buildPicker( days, onPick, emptyText, timesLabel ) {
+		var wrap = el( 'div', 'eci-picker' );
+
+		if ( ! days.length ) {
+			wrap.appendChild( el( 'div', 'eci-empty', emptyText ) );
+			return wrap;
+		}
+
+		var dates = el( 'div', 'eci-dates' );
+		var times = el( 'div', 'eci-times' );
+
+		var timesLabelEl = el( 'div', 'eci-times__label', timesLabel || '' );
+		var timesGrid = el( 'div', 'eci-times-grid' );
+		times.appendChild( timesLabelEl );
+		times.appendChild( timesGrid );
+
+		function selectDay( day, pill ) {
+			dates.querySelectorAll( '.eci-date' ).forEach( function ( p ) {
+				p.classList.remove( 'is-active' );
+			} );
+			pill.classList.add( 'is-active' );
+
+			clear( timesGrid );
+			day.slots.forEach( function ( slot ) {
+				var btn = el( 'button', 'eci-slot', slot.label );
+				btn.type = 'button';
+				btn.addEventListener( 'click', function () {
+					timesGrid.querySelectorAll( '.eci-slot' ).forEach( function ( s ) {
+						s.classList.remove( 'is-selected' );
+					} );
+					btn.classList.add( 'is-selected' );
+					onPick( slot, day );
+				} );
+				timesGrid.appendChild( btn );
+			} );
+		}
+
+		days.forEach( function ( day, index ) {
+			var pill = el( 'button', 'eci-date' );
+			pill.type = 'button';
+			pill.appendChild( el( 'span', 'eci-date__wd', day.weekday || '' ) );
+			pill.appendChild( el( 'span', 'eci-date__num', String( day.daynum || '' ) ) );
+			pill.appendChild( el( 'span', 'eci-date__mo', day.month || '' ) );
+			pill.addEventListener( 'click', function () {
+				selectDay( day, pill );
+			} );
+			dates.appendChild( pill );
+
+			if ( 0 === index ) {
+				// Selecteer de eerste dag standaard.
+				window.setTimeout( function () {
+					selectDay( day, pill );
+				}, 0 );
+			}
+		} );
+
+		wrap.appendChild( dates );
+		wrap.appendChild( times );
+		return wrap;
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -61,7 +140,7 @@
 		this.root = root;
 		this.data = data;
 		this.texts = data.texts || {};
-		this.selected = null; // { start, dayLabel, timeLabel }
+		this.selected = null;
 		this.render();
 	}
 
@@ -72,16 +151,19 @@
 	BookingWidget.prototype.render = function () {
 		clear( this.root );
 
-		if ( this.t( 'heading' ) ) {
-			this.root.appendChild( el( 'h3', 'eci-title', this.t( 'heading' ) ) );
-		}
-		if ( this.t( 'intro' ) ) {
-			this.root.appendChild( el( 'p', 'eci-intro', this.t( 'intro' ) ) );
+		if ( this.t( 'heading' ) || this.t( 'intro' ) ) {
+			var header = el( 'div', 'eci-header' );
+			if ( this.t( 'heading' ) ) {
+				header.appendChild( el( 'h3', 'eci-title', this.t( 'heading' ) ) );
+			}
+			if ( this.t( 'intro' ) ) {
+				header.appendChild( el( 'p', 'eci-intro', this.t( 'intro' ) ) );
+			}
+			this.root.appendChild( header );
 		}
 
 		this.stage = el( 'div', 'eci-stage' );
 		this.root.appendChild( this.stage );
-
 		this.showSlots();
 	};
 
@@ -90,103 +172,62 @@
 		clear( this.stage );
 		this.stage.appendChild( el( 'p', 'eci-label', this.t( 'step_date_label', 'Kies een dag' ) ) );
 
-		var loading = el( 'div', 'eci-loading', this.t( 'loading_text', 'Laden…' ) );
+		var loading = el( 'div', 'eci-loading' );
+		loading.appendChild( el( 'span', 'eci-spinner' ) );
+		loading.appendChild( el( 'span', '', this.t( 'loading_text', 'Laden…' ) ) );
 		this.stage.appendChild( loading );
 
 		request( '/slots', {
 			account_id: this.data.account,
 			config: this.data.config
 		} ).then( function ( res ) {
-			self.stage.removeChild( loading );
+			if ( loading.parentNode ) {
+				self.stage.removeChild( loading );
+			}
 			if ( ! res.success ) {
 				self.stage.appendChild( el( 'div', 'eci-error', res.message || I18N.generic_error ) );
 				return;
 			}
-			self.renderDays( res.days || [] );
-		} );
-	};
-
-	BookingWidget.prototype.renderDays = function ( days ) {
-		var self = this;
-		if ( ! days.length ) {
-			this.stage.appendChild( el( 'div', 'eci-empty', this.t( 'no_slots_text', 'Geen beschikbare tijden.' ) ) );
-			return;
-		}
-
-		var wrap = el( 'div', 'eci-days' );
-
-		days.forEach( function ( day, index ) {
-			var dayEl = el( 'div', 'eci-day' );
-			var head = el( 'button', 'eci-day__toggle' );
-			head.type = 'button';
-			head.appendChild( el( 'span', 'eci-day__label', day.label ) );
-			head.appendChild( el( 'span', 'eci-day__count', String( day.slots.length ) ) );
-
-			var slotsWrap = el( 'div', 'eci-slots' );
-			if ( 0 !== index ) {
-				slotsWrap.style.display = 'none';
-			}
-
-			head.addEventListener( 'click', function () {
-				var open = 'none' !== slotsWrap.style.display;
-				slotsWrap.style.display = open ? 'none' : '';
-				dayEl.classList.toggle( 'is-open', ! open );
-			} );
-
-			day.slots.forEach( function ( slot ) {
-				var btn = el( 'button', 'eci-slot', slot.label );
-				btn.type = 'button';
-				btn.addEventListener( 'click', function () {
-					self.selected = {
-						start: slot.start,
-						dayLabel: day.label,
-						timeLabel: slot.label
-					};
+			var picker = buildPicker(
+				res.days || [],
+				function ( slot, day ) {
+					self.selected = { start: slot.start, dayLabel: day.label, timeLabel: slot.label };
 					self.showForm();
-				} );
-				slotsWrap.appendChild( btn );
-			} );
-
-			dayEl.appendChild( head );
-			dayEl.appendChild( slotsWrap );
-			if ( 0 === index ) {
-				dayEl.classList.add( 'is-open' );
-			}
-			wrap.appendChild( dayEl );
+				},
+				self.t( 'no_slots_text', 'Geen beschikbare tijden.' ),
+				self.t( 'step_time_label', 'Kies een tijd' )
+			);
+			self.stage.appendChild( picker );
 		} );
-
-		this.stage.appendChild( wrap );
 	};
 
 	BookingWidget.prototype.showForm = function () {
 		var self = this;
 		clear( this.stage );
 
-		var back = el( 'button', 'eci-back', '‹ ' + this.t( 'back_label', 'Terug' ) );
+		var back = el( 'button', 'eci-back' );
 		back.type = 'button';
+		back.appendChild( el( 'span', 'eci-back__icon', '‹' ) );
+		back.appendChild( el( 'span', '', ' ' + this.t( 'back_label', 'Terug' ) ) );
 		back.addEventListener( 'click', function () {
 			self.showSlots();
 		} );
 		this.stage.appendChild( back );
 
-		this.stage.appendChild( el( 'div', 'eci-summary', fmtSummary( this.data.service, this.selected.dayLabel, this.selected.timeLabel ) ) );
+		this.stage.appendChild( this.summaryBox() );
 
 		var form = el( 'form', 'eci-form' );
 		form.noValidate = true;
 
-		// Kernvelden.
 		form.appendChild( this.field( 'name', this.t( 'name_label', 'Naam' ), 'text', true ) );
 		form.appendChild( this.field( 'email', this.t( 'email_label', 'E-mailadres' ), 'email', true ) );
 		if ( this.texts.show_phone ) {
 			form.appendChild( this.field( 'phone', this.t( 'phone_label', 'Telefoon' ), 'tel', !! this.texts.require_phone ) );
 		}
-
-		// Extra velden.
 		( this.data.fields || [] ).forEach( function ( f ) {
 			form.appendChild( self.customField( f ) );
 		} );
 
-		// Honeypot.
 		var hp = el( 'input' );
 		hp.type = 'text';
 		hp.name = 'website';
@@ -199,7 +240,7 @@
 		var msg = el( 'div', 'eci-form__msg' );
 		form.appendChild( msg );
 
-		var submit = el( 'button', 'eci-btn eci-btn--primary', this.t( 'submit_label', 'Bevestigen' ) );
+		var submit = el( 'button', 'eci-btn eci-btn--primary eci-btn--block', this.t( 'submit_label', 'Bevestigen' ) );
 		submit.type = 'submit';
 		form.appendChild( submit );
 
@@ -211,13 +252,23 @@
 		this.stage.appendChild( form );
 	};
 
+	BookingWidget.prototype.summaryBox = function () {
+		var box = el( 'div', 'eci-summary' );
+		box.appendChild( el( 'span', 'eci-summary__icon', '🗓' ) );
+		var txt = el( 'span', 'eci-summary__text' );
+		txt.appendChild( el( 'strong', '', this.data.service ) );
+		txt.appendChild( el( 'span', '', this.selected.dayLabel + ' · ' + this.selected.timeLabel ) );
+		box.appendChild( txt );
+		return box;
+	};
+
 	BookingWidget.prototype.field = function ( name, label, type, required ) {
-		var wrap = el( 'label', 'eci-field' );
-		var span = el( 'span', 'eci-field__label', label );
+		var wrap = el( 'div', 'eci-field' );
+		var lab = el( 'label', 'eci-field__label', label );
 		if ( required ) {
-			span.appendChild( el( 'span', 'eci-req', ' *' ) );
+			lab.appendChild( el( 'span', 'eci-req', ' *' ) );
 		}
-		wrap.appendChild( span );
+		wrap.appendChild( lab );
 		var input = el( 'input', 'eci-input' );
 		input.type = type;
 		input.name = name;
@@ -230,10 +281,10 @@
 	};
 
 	BookingWidget.prototype.customField = function ( f ) {
-		var wrap = el( 'label', 'eci-field' );
-		var span = el( 'span', 'eci-field__label', f.label );
+		var wrap = el( 'div', 'eci-field' );
+		var lab = el( 'label', 'eci-field__label', f.label );
 		if ( f.required ) {
-			span.appendChild( el( 'span', 'eci-req', ' *' ) );
+			lab.appendChild( el( 'span', 'eci-req', ' *' ) );
 		}
 		var control;
 
@@ -263,10 +314,12 @@
 		}
 
 		if ( 'checkbox' === f.type ) {
-			wrap.appendChild( control );
-			wrap.appendChild( span );
+			var row = el( 'label', 'eci-check' );
+			row.appendChild( control );
+			row.appendChild( el( 'span', '', f.label + ( f.required ? ' *' : '' ) ) );
+			clear( wrap );
+			wrap.appendChild( row );
 		} else {
-			wrap.appendChild( span );
 			wrap.appendChild( control );
 		}
 		return wrap;
@@ -280,21 +333,20 @@
 		form.querySelectorAll( '[data-eci-field]' ).forEach( function ( input ) {
 			var val = input.value.trim();
 			core[ input.dataset.eciField ] = val;
-			toggleError( input, ! ( input.dataset.required && '' === val ) );
-			if ( input.dataset.required && '' === val ) {
+			var ok = ! ( input.dataset.required && '' === val );
+			if ( 'email' === input.type && '' !== val ) {
+				ok = ok && /.+@.+\..+/.test( val );
+			}
+			toggleError( input, ok );
+			if ( ! ok ) {
 				valid = false;
 			}
 		} );
 
 		form.querySelectorAll( '[data-eci-custom]' ).forEach( function ( input ) {
-			var val;
-			if ( 'checkbox' === input.type ) {
-				val = input.checked ? '1' : '';
-			} else {
-				val = input.value.trim();
-			}
+			var val = ( 'checkbox' === input.type ) ? ( input.checked ? '1' : '' ) : input.value.trim();
 			fields[ input.dataset.eciCustom ] = val;
-			var ok = ! ( input.dataset.required && ( '' === val ) );
+			var ok = ! ( input.dataset.required && '' === val );
 			toggleError( input, ok );
 			if ( ! ok ) {
 				valid = false;
@@ -335,11 +387,16 @@
 			website: hp.value,
 			source_url: window.location.href
 		} ).then( function ( res ) {
-			submit.disabled = false;
-			submit.textContent = original;
 			if ( ! res.success ) {
+				submit.disabled = false;
+				submit.textContent = original;
 				msg.textContent = res.message || I18N.generic_error;
 				msg.className = 'eci-form__msg eci-error';
+				return;
+			}
+			// Redirect indien ingesteld.
+			if ( self.data.redirect ) {
+				window.location.href = self.data.redirect;
 				return;
 			}
 			self.showSuccess( res.booking );
@@ -351,7 +408,7 @@
 		var box = el( 'div', 'eci-success' );
 		box.appendChild( el( 'div', 'eci-success__icon', '✓' ) );
 		box.appendChild( el( 'h4', 'eci-success__title', this.t( 'success_title', 'Bevestigd!' ) ) );
-		box.appendChild( el( 'div', 'eci-summary', fmtSummary( this.data.service, this.selected.dayLabel, this.selected.timeLabel ) ) );
+		box.appendChild( this.summaryBox() );
 		if ( this.t( 'success_message' ) ) {
 			box.appendChild( el( 'p', 'eci-success__msg', this.t( 'success_message' ) ) );
 		}
@@ -366,7 +423,7 @@
 	};
 
 	/* ------------------------------------------------------------------ */
-	/* Manage flow (cancel / reschedule)                                  */
+	/* Manage flow                                                        */
 	/* ------------------------------------------------------------------ */
 
 	function ManageWidget( root, data ) {
@@ -377,13 +434,17 @@
 
 	ManageWidget.prototype.render = function () {
 		clear( this.root );
-		this.root.appendChild( el( 'div', 'eci-summary', this.data.service + ' — ' + this.data.when ) );
+
+		var box = el( 'div', 'eci-summary' );
+		box.appendChild( el( 'span', 'eci-summary__icon', '🗓' ) );
+		var txt = el( 'span', 'eci-summary__text' );
+		txt.appendChild( el( 'strong', '', this.data.service ) );
+		txt.appendChild( el( 'span', '', this.data.when ) );
+		box.appendChild( txt );
+		this.root.appendChild( box );
 
 		this.msg = el( 'div', 'eci-form__msg' );
 		this.root.appendChild( this.msg );
-
-		this.actions = el( 'div', 'eci-actions' );
-		this.root.appendChild( this.actions );
 
 		if ( 'cancelled' === this.data.status ) {
 			this.root.appendChild( el( 'div', 'eci-empty', I18N.cancelled || 'Deze afspraak is geannuleerd.' ) );
@@ -391,16 +452,18 @@
 		}
 
 		if ( this.data.meeting ) {
+			var p = el( 'p', 'eci-meeting' );
+			p.appendChild( el( 'span', '', ( I18N.join || 'Online deelnemen' ) + ': ' ) );
 			var link = el( 'a', 'eci-link', this.data.meeting );
 			link.href = this.data.meeting;
 			link.target = '_blank';
 			link.rel = 'noopener';
-			var p = el( 'p', 'eci-meeting' );
-			p.appendChild( el( 'span', '', ( I18N.join || 'Online deelnemen' ) + ': ' ) );
 			p.appendChild( link );
 			this.root.appendChild( p );
 		}
 
+		this.actions = el( 'div', 'eci-actions' );
+		this.root.appendChild( this.actions );
 		this.renderActions();
 	};
 
@@ -441,36 +504,31 @@
 		clear( this.actions );
 		this.setMsg( '' );
 
-		var picker = el( 'div', 'eci-reschedule' );
-		picker.appendChild( el( 'p', 'eci-label', I18N.choose_new || 'Kies een nieuw moment' ) );
-		var loading = el( 'div', 'eci-loading', ( I18N.sending && '' ) || 'Laden…' );
-		picker.appendChild( loading );
-		this.actions.appendChild( picker );
+		var loading = el( 'div', 'eci-loading' );
+		loading.appendChild( el( 'span', 'eci-spinner' ) );
+		loading.appendChild( el( 'span', '', I18N.loading || 'Laden…' ) );
+		this.actions.appendChild( loading );
 
 		request( '/slots', {
 			account_id: this.data.account,
 			config: this.data.config
 		} ).then( function ( res ) {
-			picker.removeChild( loading );
-			if ( ! res.success || ! ( res.days || [] ).length ) {
-				picker.appendChild( el( 'div', 'eci-empty', res.message || 'Geen beschikbare tijden.' ) );
+			if ( loading.parentNode ) {
+				self.actions.removeChild( loading );
+			}
+			if ( ! res.success ) {
+				self.setMsg( res.message, true );
 				return;
 			}
-			res.days.forEach( function ( day ) {
-				var dayEl = el( 'div', 'eci-day is-open' );
-				dayEl.appendChild( el( 'div', 'eci-day__label', day.label ) );
-				var slotsWrap = el( 'div', 'eci-slots' );
-				day.slots.forEach( function ( slot ) {
-					var btn = el( 'button', 'eci-slot', slot.label );
-					btn.type = 'button';
-					btn.addEventListener( 'click', function () {
-						self.doReschedule( slot.start );
-					} );
-					slotsWrap.appendChild( btn );
-				} );
-				dayEl.appendChild( slotsWrap );
-				picker.appendChild( dayEl );
-			} );
+			var picker = buildPicker(
+				res.days || [],
+				function ( slot ) {
+					self.doReschedule( slot.start );
+				},
+				'Geen beschikbare tijden.',
+				I18N.choose_new || 'Kies een nieuw moment'
+			);
+			self.actions.appendChild( picker );
 		} );
 	};
 
@@ -482,10 +540,6 @@
 				self.setMsg( res.message, true );
 				return;
 			}
-			if ( res.booking ) {
-				self.data.meeting = res.booking.meeting_url;
-			}
-			// Werk de weergegeven tijd bij via een herlaad van het scherm.
 			self.setMsg( res.message, false );
 			window.setTimeout( function () {
 				window.location.reload();
@@ -510,28 +564,26 @@
 		}
 	}
 
-	function init() {
-		document.querySelectorAll( '.eci-booking[data-eci]' ).forEach( function ( node ) {
-			if ( node.dataset.eciInit ) {
-				return;
+	function initNode( node ) {
+		if ( node.dataset.eciInit ) {
+			return;
+		}
+		node.dataset.eciInit = '1';
+		if ( node.hasAttribute( 'data-eci' ) ) {
+			var d = parse( node.getAttribute( 'data-eci' ) );
+			if ( d ) {
+				new BookingWidget( node, d );
 			}
-			node.dataset.eciInit = '1';
-			var data = parse( node.getAttribute( 'data-eci' ) );
-			if ( data ) {
-				new BookingWidget( node, data );
+		} else if ( node.hasAttribute( 'data-eci-manage' ) ) {
+			var m = parse( node.getAttribute( 'data-eci-manage' ) );
+			if ( m ) {
+				new ManageWidget( node, m );
 			}
-		} );
+		}
+	}
 
-		document.querySelectorAll( '.eci-booking[data-eci-manage]' ).forEach( function ( node ) {
-			if ( node.dataset.eciInit ) {
-				return;
-			}
-			node.dataset.eciInit = '1';
-			var data = parse( node.getAttribute( 'data-eci-manage' ) );
-			if ( data ) {
-				new ManageWidget( node, data );
-			}
-		} );
+	function init() {
+		document.querySelectorAll( '.eci-booking[data-eci], .eci-booking[data-eci-manage]' ).forEach( initNode );
 	}
 
 	if ( 'loading' === document.readyState ) {
@@ -540,16 +592,11 @@
 		init();
 	}
 
-	// Re-init in de Elementor-editor preview.
 	if ( window.elementorFrontend && window.elementorFrontend.hooks ) {
 		window.elementorFrontend.hooks.addAction( 'frontend/element_ready/eci_booking.default', function ( $scope ) {
-			var node = $scope[ 0 ] ? $scope[ 0 ].querySelector( '.eci-booking[data-eci]' ) : null;
-			if ( node && ! node.dataset.eciInit ) {
-				node.dataset.eciInit = '1';
-				var data = parse( node.getAttribute( 'data-eci' ) );
-				if ( data ) {
-					new BookingWidget( node, data );
-				}
+			var node = $scope && $scope[ 0 ] ? $scope[ 0 ].querySelector( '.eci-booking[data-eci]' ) : null;
+			if ( node ) {
+				initNode( node );
 			}
 		} );
 	}

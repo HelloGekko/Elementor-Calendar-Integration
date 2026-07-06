@@ -154,6 +154,19 @@ class Booking_Widget extends \Elementor\Widget_Base {
 			)
 		);
 
+		$this->add_control(
+			'redirect_url',
+			array(
+				'label'         => __( 'Redirect na boeken (optioneel)', 'elementor-calendar-integration' ),
+				'type'          => Controls_Manager::URL,
+				'placeholder'   => 'https://…',
+				'show_external' => false,
+				'options'       => false,
+				'description'   => __( 'Laat leeg om een bevestiging in het element te tonen. Vul een URL in (bijv. een bedankpagina) om de bezoeker na een geslaagde boeking door te sturen.', 'elementor-calendar-integration' ),
+				'dynamic'       => array( 'active' => true ),
+			)
+		);
+
 		$this->end_controls_section();
 
 		// Beschikbaarheid.
@@ -571,7 +584,7 @@ class Booking_Widget extends \Elementor\Widget_Base {
 			array(
 				'label'     => __( 'Achtergrond', 'elementor-calendar-integration' ),
 				'type'      => Controls_Manager::COLOR,
-				'default'   => '#f1f5f9',
+				'default'   => '#ffffff',
 				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-slot-bg: {{VALUE}};' ),
 			)
 		);
@@ -592,7 +605,7 @@ class Booking_Widget extends \Elementor\Widget_Base {
 			array(
 				'label'     => __( 'Achtergrond', 'elementor-calendar-integration' ),
 				'type'      => Controls_Manager::COLOR,
-				'default'   => '#e2e8f0',
+				'default'   => '#eef2ff',
 				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-slot-hover-bg: {{VALUE}};' ),
 			)
 		);
@@ -769,11 +782,17 @@ class Booking_Widget extends \Elementor\Widget_Base {
 		$texts['show_phone']    = ( 'yes' === $settings['show_phone'] );
 		$texts['require_phone'] = ( 'yes' === $settings['require_phone'] );
 
+		$redirect = '';
+		if ( ! empty( $settings['redirect_url']['url'] ) ) {
+			$redirect = esc_url_raw( $settings['redirect_url']['url'] );
+		}
+
 		$data = array(
 			'account'  => $account_id,
 			'service'  => $settings['service_title'],
 			'duration' => (int) $settings['duration'],
 			'meet'     => ( 'yes' === $settings['add_meet'] ) ? 1 : 0,
+			'redirect' => $redirect,
 			'config'   => $config,
 			'fields'   => $fields,
 			'texts'    => $texts,

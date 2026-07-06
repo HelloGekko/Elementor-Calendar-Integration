@@ -137,9 +137,12 @@ class Availability {
 			}
 
 			$days[] = array(
-				'date'  => $day->format( 'Y-m-d' ),
-				'label' => self::format_day_label( $day ),
-				'slots' => $slots,
+				'date'    => $day->format( 'Y-m-d' ),
+				'label'   => self::format_day_label( $day ),
+				'weekday' => self::weekday_short( $day ),
+				'daynum'  => (int) $day->format( 'j' ),
+				'month'   => self::month_short( $day ),
+				'slots'   => $slots,
 			);
 		}
 
@@ -238,5 +241,27 @@ class Availability {
 		$month = (int) $day->format( 'n' );
 
 		return sprintf( '%s %d %s', $days[ $dow ], (int) $day->format( 'j' ), $months[ $month ] );
+	}
+
+	/**
+	 * Afgekorte weekdag, bv. "di".
+	 *
+	 * @param \DateTimeImmutable $day Dag.
+	 * @return string
+	 */
+	private static function weekday_short( \DateTimeImmutable $day ) {
+		$short = array( 'zo', 'ma', 'di', 'wo', 'do', 'vr', 'za' );
+		return $short[ (int) $day->format( 'w' ) ];
+	}
+
+	/**
+	 * Afgekorte maand, bv. "jul".
+	 *
+	 * @param \DateTimeImmutable $day Dag.
+	 * @return string
+	 */
+	private static function month_short( \DateTimeImmutable $day ) {
+		$short = array( '', 'jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec' );
+		return $short[ (int) $day->format( 'n' ) ];
 	}
 }
