@@ -62,73 +62,166 @@
 		} );
 	}
 
+	var MONTHS_NL = [ 'januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december' ];
+	var WEEKDAYS_NL = [ 'M', 'D', 'W', 'D', 'V', 'Z', 'Z' ]; // Maandag-eerst.
+
+	function pad2( n ) {
+		return ( n < 10 ? '0' : '' ) + n;
+	}
+
+	function ymd( y, m, d ) {
+		return y + '-' + pad2( m ) + '-' + pad2( d );
+	}
+
+	// Weekdag van de 1e (0=maandag .. 6=zondag), via UTC om tijdzone-drift te vermijden.
+	function firstWeekdayMondayFirst( y, m ) {
+		var wd = new Date( Date.UTC( y, m - 1, 1 ) ).getUTCDay(); // 0=zo..6=za
+		return ( wd + 6 ) % 7; // 0=ma..6=zo
+	}
+
+	function daysInMonth( y, m ) {
+		return new Date( Date.UTC( y, m, 0 ) ).getUTCDate();
+	}
+
 	/**
-	 * Bouw een datum/tijd-picker (datumpillen + tijdenraster).
+	 * Bouw de Google-achtige planner: maandkalender + tijden van de gekozen dag.
 	 *
-	 * @param {Array}    days        Dagen met slots.
-	 * @param {Function} onPick      Callback(slot, day).
-	 * @param {string}   emptyText   Tekst als er geen slots zijn.
-	 * @param {string}   timesLabel  Label boven de tijden.
+	 * @param {Array}    days       Beschikbare dagen (met slots).
+	 * @param {string}   today      Vandaag (YYYY-MM-DD).
+	 * @param {Function} onPick     Callback(slot, day).
+	 * @param {string}   emptyText  Tekst als er niets beschikbaar is.
 	 * @return {HTMLElement}
 	 */
-	function buildPicker( days, onPick, emptyText, timesLabel ) {
-		var wrap = el( 'div', 'eci-picker' );
+	function buildScheduler( days, today, onPick, emptyText ) {
+		var wrap = el( 'div', 'eci-scheduler' );
 
 		if ( ! days.length ) {
 			wrap.appendChild( el( 'div', 'eci-empty', emptyText ) );
 			return wrap;
 		}
 
-		var dates = el( 'div', 'eci-dates' );
-		var times = el( 'div', 'eci-times' );
+		var map = {};
+		days.forEach( function ( d ) {
+			map[ d.date ] = d;
+		} );
 
-		var timesLabelEl = el( 'div', 'eci-times__label', timesLabel || '' );
-		var timesGrid = el( 'div', 'eci-times-grid' );
-		times.appendChild( timesLabelEl );
-		times.appendChild( timesGrid );
+		var firstDate = days[ 0 ].date;
+		var lastDate = days[ days.length - 1 ].date;
+		var minY = parseInt( firstDate.slice( 0, 4 ), 10 );
+		var minM = parseInt( firstDate.slice( 5, 7 ), 10 );
+		var maxY = parseInt( lastDate.slice( 0, 4 ), 10 );
+		var maxM = parseInt( lastDate.slice( 5, 7 ), 10 );
 
-		function selectDay( day, pill ) {
-			dates.querySelectorAll( '.eci-date' ).forEach( function ( p ) {
-				p.classList.remove( 'is-active' );
-			} );
-			pill.classList.add( 'is-active' );
+		var view = { y: minY, m: minM };
+		var selected = firstDate;
 
-			clear( timesGrid );
+		var cal = el( 'div', 'eci-cal' );
+		var times = el( 'div', 'eci-cal-times' );
+		wrap.appendChild( cal );
+		wrap.appendChild( times );
+
+		function monthValue( y, m ) {
+			return y * 12 + m;
+		}
+
+		function renderTimes() {
+			clear( times );
+			var day = map[ selected ];
+			if ( ! day ) {
+				times.appendChild( el( 'div', 'eci-empty', emptyText ) );
+				return;
+			}
+			times.appendChild( el( 'div', 'eci-cal-times__label', day.label ) );
+			var grid = el( 'div', 'eci-times-grid' );
 			day.slots.forEach( function ( slot ) {
 				var btn = el( 'button', 'eci-slot', slot.label );
 				btn.type = 'button';
 				btn.addEventListener( 'click', function () {
-					timesGrid.querySelectorAll( '.eci-slot' ).forEach( function ( s ) {
+					grid.querySelectorAll( '.eci-slot' ).forEach( function ( s ) {
 						s.classList.remove( 'is-selected' );
 					} );
 					btn.classList.add( 'is-selected' );
 					onPick( slot, day );
 				} );
-				timesGrid.appendChild( btn );
+				grid.appendChild( btn );
 			} );
+			times.appendChild( grid );
 		}
 
-		days.forEach( function ( day, index ) {
-			var pill = el( 'button', 'eci-date' );
-			pill.type = 'button';
-			pill.appendChild( el( 'span', 'eci-date__wd', day.weekday || '' ) );
-			pill.appendChild( el( 'span', 'eci-date__num', String( day.daynum || '' ) ) );
-			pill.appendChild( el( 'span', 'eci-date__mo', day.month || '' ) );
-			pill.addEventListener( 'click', function () {
-				selectDay( day, pill );
-			} );
-			dates.appendChild( pill );
+		function renderCal() {
+			clear( cal );
 
-			if ( 0 === index ) {
-				// Selecteer de eerste dag standaard.
-				window.setTimeout( function () {
-					selectDay( day, pill );
-				}, 0 );
+			// Kop met navigatie.
+			var head = el( 'div', 'eci-cal__head' );
+			var prev = el( 'button', 'eci-cal__nav', '‹' );
+			prev.type = 'button';
+			var title = el( 'div', 'eci-cal__title', MONTHS_NL[ view.m - 1 ] + ' ' + view.y );
+			var next = el( 'button', 'eci-cal__nav', '›' );
+			next.type = 'button';
+
+			if ( monthValue( view.y, view.m ) <= monthValue( minY, minM ) ) {
+				prev.disabled = true;
 			}
-		} );
+			if ( monthValue( view.y, view.m ) >= monthValue( maxY, maxM ) ) {
+				next.disabled = true;
+			}
+			prev.addEventListener( 'click', function () {
+				view.m--; if ( view.m < 1 ) { view.m = 12; view.y--; }
+				renderCal();
+			} );
+			next.addEventListener( 'click', function () {
+				view.m++; if ( view.m > 12 ) { view.m = 1; view.y++; }
+				renderCal();
+			} );
+			head.appendChild( prev );
+			head.appendChild( title );
+			head.appendChild( next );
+			cal.appendChild( head );
 
-		wrap.appendChild( dates );
-		wrap.appendChild( times );
+			// Grid.
+			var grid = el( 'div', 'eci-cal__grid' );
+			WEEKDAYS_NL.forEach( function ( wd ) {
+				grid.appendChild( el( 'span', 'eci-cal__wd', wd ) );
+			} );
+
+			var offset = firstWeekdayMondayFirst( view.y, view.m );
+			for ( var i = 0; i < offset; i++ ) {
+				grid.appendChild( el( 'span', 'eci-cal__blank' ) );
+			}
+
+			var total = daysInMonth( view.y, view.m );
+			for ( var d = 1; d <= total; d++ ) {
+				var date = ymd( view.y, view.m, d );
+				var cell = el( 'button', 'eci-cal__day', String( d ) );
+				cell.type = 'button';
+
+				if ( date === today ) {
+					cell.classList.add( 'is-today' );
+				}
+
+				if ( map[ date ] ) {
+					cell.classList.add( 'is-available' );
+					if ( date === selected ) {
+						cell.classList.add( 'is-selected' );
+					}
+					( function ( dt ) {
+						cell.addEventListener( 'click', function () {
+							selected = dt;
+							renderCal();
+							renderTimes();
+						} );
+					} )( date );
+				} else {
+					cell.classList.add( 'is-disabled' );
+					cell.disabled = true;
+				}
+				grid.appendChild( cell );
+			}
+			cal.appendChild( grid );
+		}
+
+		renderCal();
+		renderTimes();
 		return wrap;
 	}
 
@@ -188,14 +281,14 @@
 				self.stage.appendChild( el( 'div', 'eci-error', res.message || I18N.generic_error ) );
 				return;
 			}
-			var picker = buildPicker(
+			var picker = buildScheduler(
 				res.days || [],
+				res.today || '',
 				function ( slot, day ) {
 					self.selected = { start: slot.start, dayLabel: day.label, timeLabel: slot.label };
 					self.showForm();
 				},
-				self.t( 'no_slots_text', 'Geen beschikbare tijden.' ),
-				self.t( 'step_time_label', 'Kies een tijd' )
+				self.t( 'no_slots_text', 'Geen beschikbare tijden.' )
 			);
 			self.stage.appendChild( picker );
 		} );
@@ -522,13 +615,13 @@
 				self.setMsg( res.message, true );
 				return;
 			}
-			var picker = buildPicker(
+			var picker = buildScheduler(
 				res.days || [],
+				res.today || '',
 				function ( slot ) {
 					self.doReschedule( slot.start );
 				},
-				'Geen beschikbare tijden.',
-				I18N.choose_new || 'Kies een nieuw moment'
+				'Geen beschikbare tijden.'
 			);
 			self.actions.appendChild( picker );
 		} );

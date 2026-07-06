@@ -433,6 +433,12 @@ class Booking_Widget extends \Elementor\Widget_Base {
 		}
 		$vars .= '</div>';
 
+		// Belangrijk: Elementor gebruikt {{ }} als template-syntax in het
+		// bedieningspaneel. Letterlijke accolades laten de sectie crashen
+		// (leeg). Daarom encoderen we ze naar HTML-entiteiten; ze worden
+		// gewoon als {{ }} weergegeven.
+		$vars = str_replace( array( '{{', '}}' ), array( '&#123;&#123;', '&#125;&#125;' ), $vars );
+
 		$this->add_control(
 			'email_vars',
 			array(

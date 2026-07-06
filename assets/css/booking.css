@@ -130,77 +130,129 @@
 	color: #b91c1c;
 }
 
-/* ---- Datum/tijd picker ---- */
-.eci-dates {
+/* ---- Planner (Google/Calendly-stijl): maandkalender + tijden ---- */
+.eci-scheduler {
 	display: flex;
-	gap: 8px;
-	overflow-x: auto;
-	padding-bottom: 6px;
-	margin-bottom: 20px;
-	scrollbar-width: thin;
-	-webkit-overflow-scrolling: touch;
+	gap: 28px;
+	align-items: flex-start;
 }
 
-.eci-dates::-webkit-scrollbar {
-	height: 6px;
+.eci-cal {
+	flex: 0 0 300px;
+	max-width: 340px;
 }
 
-.eci-dates::-webkit-scrollbar-thumb {
-	background: var(--eci-border);
-	border-radius: 999px;
+.eci-cal-times {
+	flex: 1 1 auto;
+	min-width: 0;
 }
 
-.eci-booking .eci-date {
-	flex: 0 0 auto;
+.eci-cal__head {
 	display: flex;
-	flex-direction: column;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 12px;
+}
+
+.eci-cal__title {
+	font-weight: 700;
+	font-size: 1.05em;
+	text-transform: capitalize;
+}
+
+.eci-booking .eci-cal__nav {
+	width: 34px !important;
+	height: 34px !important;
+	min-width: 0 !important;
+	padding: 0 !important;
+	border-radius: 50% !important;
+	background: transparent !important;
+	border: none !important;
+	color: var(--eci-text) !important;
+	font-size: 1.3em !important;
+	line-height: 1 !important;
+	display: flex;
 	align-items: center;
 	justify-content: center;
-	gap: 2px;
-	width: auto !important;
-	min-width: 62px !important;
+	transition: background 0.15s ease;
+}
+
+.eci-booking .eci-cal__nav:hover:not(:disabled) {
+	background: var(--eci-slot-hover-bg) !important;
+}
+
+.eci-booking .eci-cal__nav:disabled {
+	opacity: 0.3;
+	cursor: default;
+}
+
+.eci-cal__grid {
+	display: grid;
+	grid-template-columns: repeat(7, 1fr);
+	gap: 4px;
+}
+
+.eci-cal__wd {
+	text-align: center;
+	font-size: 0.75em;
+	font-weight: 600;
+	color: var(--eci-muted);
+	padding-bottom: 6px;
+}
+
+.eci-cal__blank {
+	aspect-ratio: 1 / 1;
+}
+
+.eci-booking .eci-cal__day {
+	aspect-ratio: 1 / 1;
+	width: 100% !important;
+	min-width: 0 !important;
 	height: auto !important;
-	padding: 10px 10px !important;
-	background: var(--eci-slot-bg) !important;
-	border: 1px solid var(--eci-field-border) !important;
-	border-radius: 12px !important;
+	padding: 0 !important;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: transparent !important;
+	border: none !important;
+	border-radius: 50% !important;
 	color: var(--eci-text) !important;
-	font-weight: 400 !important;
-	transition: border-color 0.15s ease, background 0.15s ease;
+	font-weight: 500 !important;
+	font-size: 0.95em !important;
+	transition: background 0.15s ease, color 0.15s ease;
 }
 
-.eci-booking .eci-date:hover {
-	border-color: var(--eci-accent) !important;
+.eci-booking .eci-cal__day.is-disabled {
+	color: var(--eci-muted) !important;
+	opacity: 0.45;
+	text-decoration: line-through;
+	cursor: default;
 }
 
-.eci-booking .eci-date.is-active {
+.eci-booking .eci-cal__day.is-available {
+	background: color-mix(in srgb, var(--eci-accent) 12%, transparent) !important;
+	color: var(--eci-accent) !important;
+	font-weight: 600 !important;
+	cursor: pointer;
+}
+
+.eci-booking .eci-cal__day.is-available:hover {
+	background: color-mix(in srgb, var(--eci-accent) 22%, transparent) !important;
+}
+
+.eci-booking .eci-cal__day.is-selected {
 	background: var(--eci-accent) !important;
-	border-color: var(--eci-accent) !important;
 	color: var(--eci-accent-contrast) !important;
 }
 
-.eci-date__wd {
-	font-size: 0.72em;
-	text-transform: uppercase;
-	letter-spacing: 0.03em;
-	opacity: 0.8;
+.eci-booking .eci-cal__day.is-today {
+	box-shadow: inset 0 0 0 2px var(--eci-accent);
 }
 
-.eci-date__num {
-	font-size: 1.2em;
-	font-weight: 700;
-	line-height: 1.1;
-}
-
-.eci-date__mo {
-	font-size: 0.7em;
-	text-transform: uppercase;
-	opacity: 0.8;
-}
-
-.eci-times__label {
+.eci-cal-times__label {
 	font-weight: 600;
-	margin-bottom: 10px;
+	margin-bottom: 12px;
+	text-transform: capitalize;
 }
 
 .eci-times-grid {
@@ -517,6 +569,24 @@
 }
 
 /* ---- Responsive ---- */
+@media (max-width: 720px) {
+	.eci-scheduler {
+		flex-direction: column;
+		gap: 18px;
+	}
+	.eci-cal {
+		flex: 1 1 auto;
+		max-width: 100%;
+		width: 100%;
+	}
+	.eci-cal-times {
+		width: 100%;
+	}
+	.eci-cal__grid {
+		gap: 2px;
+	}
+}
+
 @media (max-width: 600px) {
 	.eci-times-grid {
 		grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
@@ -529,8 +599,5 @@
 @media (max-width: 400px) {
 	.eci-times-grid {
 		grid-template-columns: repeat(3, 1fr);
-	}
-	.eci-booking .eci-date {
-		min-width: 56px !important;
 	}
 }

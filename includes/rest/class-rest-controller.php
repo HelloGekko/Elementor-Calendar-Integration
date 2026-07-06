@@ -95,9 +95,12 @@ class Rest_Controller {
 			);
 		}
 
+		$today = ( new \DateTimeImmutable( 'now', new \DateTimeZone( ECI_TIMEZONE ) ) )->format( 'Y-m-d' );
+
 		return new \WP_REST_Response(
 			array(
 				'success' => true,
+				'today'   => $today,
 				'days'    => $days,
 			),
 			200
