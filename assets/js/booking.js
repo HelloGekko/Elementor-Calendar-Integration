@@ -611,6 +611,7 @@
 			clear( wrap );
 			wrap.appendChild( row );
 		} else {
+			wrap.appendChild( lab );
 			wrap.appendChild( control );
 		}
 		return wrap;
