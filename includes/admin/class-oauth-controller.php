@@ -27,7 +27,9 @@ class OAuth_Controller {
 	public function hooks() {
 		add_action( 'init', array( $this, 'add_rewrite' ) );
 		add_filter( 'query_vars', array( $this, 'register_query_var' ) );
-		add_action( 'template_redirect', array( $this, 'maybe_handle_callback' ) );
+		// Op 'init' (voordat WordPress een 404 afhandelt) zodat de callback
+		// altijd wordt afgevangen, ook zonder actieve rewrite-regel.
+		add_action( 'init', array( $this, 'maybe_handle_callback' ), 20 );
 		add_action( 'admin_init', array( $this, 'maybe_start_connect' ) );
 		add_action( 'admin_init', array( $this, 'maybe_disconnect' ) );
 	}
@@ -37,6 +39,13 @@ class OAuth_Controller {
 	 */
 	public function add_rewrite() {
 		add_rewrite_rule( '^eci-oauth/?$', 'index.php?' . self::QUERY_VAR . '=1', 'top' );
+
+		// Self-healing: als de regel nog niet is weggeschreven (bv. na een
+		// plugin-update), eenmalig de rewrite-regels verversen.
+		if ( get_option( 'eci_rewrite_v' ) !== ECI_VERSION ) {
+			flush_rewrite_rules( false );
+			update_option( 'eci_rewrite_v', ECI_VERSION, false );
+		}
 	}
 
 	/**
@@ -89,11 +98,44 @@ class OAuth_Controller {
 	}
 
 	/**
+	 * Bepaal of het huidige verzoek de OAuth-callback is.
+	 *
+	 * We leunen niet uitsluitend op de rewrite-regel (die kan ontbreken als
+	 * de permalinks nog niet ververst zijn); daarom detecteren we óók op het
+	 * URL-pad zodat de callback altijd wordt afgevangen — ook bij een 404.
+	 *
+	 * @return bool
+	 */
+	private function is_callback_request() {
+		if ( get_query_var( self::QUERY_VAR ) || isset( $_GET[ self::QUERY_VAR ] ) ) {
+			return true;
+		}
+
+		// Pad-gebaseerde detectie: .../eci-oauth(/) met een OAuth-respons erop.
+		$uri = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		$path = (string) wp_parse_url( $uri, PHP_URL_PATH );
+		$path = trim( $path, '/' );
+
+		if ( '' === $path ) {
+			return false;
+		}
+
+		$segments = explode( '/', $path );
+		$last     = end( $segments );
+
+		if ( 'eci-oauth' !== $last ) {
+			return false;
+		}
+
+		// Alleen behandelen als er ook echt een OAuth-respons meekomt.
+		return isset( $_GET['state'] ) || isset( $_GET['code'] ) || isset( $_GET['error'] );
+	}
+
+	/**
 	 * Verwerk de callback van de provider.
 	 */
 	public function maybe_handle_callback() {
-		$is_callback = get_query_var( self::QUERY_VAR ) || isset( $_GET[ self::QUERY_VAR ] );
-		if ( ! $is_callback ) {
+		if ( ! $this->is_callback_request() ) {
 			return;
 		}
 

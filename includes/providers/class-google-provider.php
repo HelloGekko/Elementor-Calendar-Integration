@@ -53,14 +53,13 @@ class Google_Provider extends Abstract_Provider {
 	 */
 	public function get_authorize_url( $state, $redirect_uri ) {
 		$args = array(
-			'client_id'              => $this->client_id(),
-			'redirect_uri'           => $redirect_uri,
-			'response_type'          => 'code',
-			'scope'                  => self::SCOPES,
-			'access_type'            => 'offline',
-			'include_granted_scopes' => 'true',
-			'prompt'                 => 'consent',
-			'state'                  => $state,
+			'client_id'     => $this->client_id(),
+			'redirect_uri'  => $redirect_uri,
+			'response_type' => 'code',
+			'scope'         => self::SCOPES,
+			'access_type'   => 'offline',
+			'prompt'        => 'consent',
+			'state'         => $state,
 		);
 		return self::AUTH_ENDPOINT . '?' . http_build_query( $args );
 	}
