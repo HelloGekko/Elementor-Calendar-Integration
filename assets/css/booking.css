@@ -190,6 +190,7 @@
 	display: grid;
 	grid-template-columns: repeat(7, 1fr);
 	gap: 4px;
+	align-items: center;
 }
 
 .eci-cal__wd {
@@ -209,7 +210,11 @@
 	width: 100% !important;
 	min-width: 0 !important;
 	height: auto !important;
+	min-height: 0 !important;
+	max-height: none !important;
+	align-self: center; /* niet uitrekken naar rijhoogte (voorkomt ovale/overlappende cirkels) */
 	padding: 0 !important;
+	margin: 0 !important;
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -219,6 +224,7 @@
 	color: var(--eci-text) !important;
 	font-weight: 500 !important;
 	font-size: 0.95em !important;
+	line-height: 1 !important;
 	transition: background 0.15s ease, color 0.15s ease;
 }
 
@@ -688,10 +694,11 @@
 	}
 }
 
-@media (max-width: 520px) {
+@media (max-width: 600px) {
 	.eci-types {
 		grid-template-columns: 1fr !important;
 	}
+	/* Alle velden full-width op mobiel, ongeacht ingestelde kolombreedte. */
 	.eci-form > * {
 		grid-column: span 12 !important;
 	}
