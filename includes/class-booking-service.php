@@ -122,7 +122,8 @@ class Booking_Service {
 		 */
 		do_action( 'eci_booking_created', $booking, $account );
 
-		Mailer::send_confirmation( $booking, $account );
+		$email_config = isset( $request['email_config'] ) && is_array( $request['email_config'] ) ? $request['email_config'] : null;
+		Mailer::send_confirmation( $booking, $account, $email_config );
 
 		return $booking;
 	}

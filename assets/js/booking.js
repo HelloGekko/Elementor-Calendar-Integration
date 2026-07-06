@@ -384,6 +384,8 @@
 			fields: collected.fields,
 			field_config: this.data.fields || [],
 			config: this.data.config,
+			email: this.data.email,
+			email_sig: this.data.email_sig,
 			website: hp.value,
 			source_url: window.location.href
 		} ).then( function ( res ) {

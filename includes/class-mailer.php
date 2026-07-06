@@ -1,6 +1,7 @@
 <?php
 /**
- * Verstuurt bevestigings- en annuleringsmails naar bezoeker en organisator.
+ * Verstuurt bevestigings- en annuleringsmails naar bezoeker en organisator,
+ * op basis van (in de widget ingestelde) templates met variabelen.
  *
  * @package HelloGekko\ECI
  */
@@ -14,46 +15,54 @@ class Mailer {
 	/**
 	 * Verstuur de bevestiging naar de bezoeker en de organisator.
 	 *
-	 * @param array $booking Boeking.
-	 * @param array $account Account.
+	 * @param array      $booking Boeking.
+	 * @param array      $account Account.
+	 * @param array|null $config  Geverifieerde e-mailconfig uit de widget (of null voor defaults).
 	 */
-	public static function send_confirmation( array $booking, array $account ) {
-		$ics     = Ics::build( $booking, 'REQUEST' );
-		$subject = sprintf(
-			/* translators: %s: naam van de afspraak/dienst */
-			__( 'Bevestiging afspraak: %s', 'elementor-calendar-integration' ),
-			$booking['service_title']
-		);
+	public static function send_confirmation( array $booking, array $account, $config = null ) {
+		$config = is_array( $config ) ? $config : array();
+		$ics    = Ics::build( $booking, 'REQUEST' );
 
-		// Naar bezoeker.
-		self::send(
-			$booking['customer_email'],
-			$subject,
-			self::render_customer_body( $booking, $account ),
-			$ics,
-			'afspraak.ics'
-		);
+		$organizer_email = ! empty( $account['email'] ) ? $account['email'] : Settings::get( 'email.from_email', get_option( 'admin_email' ) );
 
-		// Naar organisator.
-		$organizer = ! empty( $account['email'] ) ? $account['email'] : Settings::get( 'email.from_email', get_option( 'admin_email' ) );
-		if ( $organizer ) {
+		// --- Bezoeker ---
+		$send_customer = ! array_key_exists( 'send_customer', $config ) || $config['send_customer'];
+		if ( $send_customer ) {
+			$subject = ! empty( $config['customer_subject'] ) ? $config['customer_subject'] : Email_Templates::default_customer_subject();
+			$body    = ! empty( $config['customer_body'] ) ? $config['customer_body'] : Email_Templates::default_customer_body();
+
 			self::send(
-				$organizer,
-				sprintf(
-					/* translators: 1: dienst, 2: klantnaam */
-					__( 'Nieuwe boeking: %1$s — %2$s', 'elementor-calendar-integration' ),
-					$booking['service_title'],
-					$booking['customer_name']
-				),
-				self::render_organizer_body( $booking ),
+				$booking['customer_email'],
+				self::plain( Email_Templates::render( $subject, $booking ) ),
+				self::wrap( Email_Templates::render( $body, $booking ) ),
 				$ics,
-				'afspraak.ics'
+				'afspraak.ics',
+				$organizer_email
 			);
+		}
+
+		// --- Organisator ---
+		$send_organizer = ! array_key_exists( 'send_organizer', $config ) || $config['send_organizer'];
+		if ( $send_organizer ) {
+			$to = ! empty( $config['organizer_to'] ) ? $config['organizer_to'] : $organizer_email;
+			if ( $to ) {
+				$subject = ! empty( $config['organizer_subject'] ) ? $config['organizer_subject'] : Email_Templates::default_organizer_subject();
+				$body    = ! empty( $config['organizer_body'] ) ? $config['organizer_body'] : Email_Templates::default_organizer_body();
+
+				self::send(
+					$to,
+					self::plain( Email_Templates::render( $subject, $booking ) ),
+					self::wrap( Email_Templates::render( $body, $booking ) ),
+					$ics,
+					'afspraak.ics',
+					$booking['customer_email'] // Reply-To: de bezoeker.
+				);
+			}
 		}
 	}
 
 	/**
-	 * Verstuur annuleringsmails.
+	 * Verstuur annuleringsmails (standaardtekst).
 	 *
 	 * @param array $booking Boeking.
 	 * @param array $account Account.
@@ -65,18 +74,13 @@ class Mailer {
 			__( 'Geannuleerd: %s', 'elementor-calendar-integration' ),
 			$booking['service_title']
 		);
+		$body = self::wrap( self::render_cancel_body( $booking ) );
 
-		self::send(
-			$booking['customer_email'],
-			$subject,
-			self::render_cancel_body( $booking ),
-			$ics,
-			'annulering.ics'
-		);
+		self::send( $booking['customer_email'], $subject, $body, $ics, 'annulering.ics' );
 
 		$organizer = ! empty( $account['email'] ) ? $account['email'] : Settings::get( 'email.from_email', get_option( 'admin_email' ) );
 		if ( $organizer ) {
-			self::send( $organizer, $subject, self::render_cancel_body( $booking ), $ics, 'annulering.ics' );
+			self::send( $organizer, $subject, $body, $ics, 'annulering.ics', $booking['customer_email'] );
 		}
 	}
 
@@ -88,8 +92,9 @@ class Mailer {
 	 * @param string $body_html    HTML-inhoud.
 	 * @param string $ics          ICS-inhoud.
 	 * @param string $ics_filename Bestandsnaam.
+	 * @param string $reply_to     Optioneel Reply-To-adres.
 	 */
-	private static function send( $to, $subject, $body_html, $ics, $ics_filename ) {
+	private static function send( $to, $subject, $body_html, $ics, $ics_filename, $reply_to = '' ) {
 		$from_name  = Settings::get( 'email.from_name', get_bloginfo( 'name' ) );
 		$from_email = Settings::get( 'email.from_email', get_option( 'admin_email' ) );
 
@@ -97,8 +102,10 @@ class Mailer {
 			'Content-Type: text/html; charset=UTF-8',
 			sprintf( 'From: %s <%s>', $from_name, $from_email ),
 		);
+		if ( $reply_to && is_email( $reply_to ) ) {
+			$headers[] = 'Reply-To: ' . $reply_to;
+		}
 
-		// Schrijf de .ics tijdelijk weg voor de bijlage.
 		$attachments = array();
 		$tmp         = self::write_temp_ics( $ics, $ics_filename );
 		if ( $tmp ) {
@@ -136,107 +143,38 @@ class Mailer {
 	}
 
 	/**
-	 * Bouw de HTML-body voor de bezoeker.
-	 *
-	 * @param array $booking Boeking.
-	 * @param array $account Account.
-	 * @return string
-	 */
-	private static function render_customer_body( array $booking, array $account ) {
-		$when   = Formatter::human_range( $booking['start_utc'], $booking['end_utc'] );
-		$manage = Booking_Service::manage_url( $booking );
-
-		$lines   = array();
-		$lines[] = '<p>' . sprintf(
-			/* translators: %s: naam */
-			esc_html__( 'Beste %s,', 'elementor-calendar-integration' ),
-			esc_html( $booking['customer_name'] )
-		) . '</p>';
-		$lines[] = '<p>' . sprintf(
-			/* translators: %s: dienst */
-			esc_html__( 'Je afspraak "%s" is bevestigd.', 'elementor-calendar-integration' ),
-			esc_html( $booking['service_title'] )
-		) . '</p>';
-		$lines[] = '<p><strong>' . esc_html__( 'Wanneer:', 'elementor-calendar-integration' ) . '</strong> ' . esc_html( $when ) . '<br>';
-		$lines[] = '<strong>' . esc_html__( 'Tijdzone:', 'elementor-calendar-integration' ) . '</strong> Europe/Amsterdam</p>';
-
-		if ( ! empty( $booking['meeting_url'] ) ) {
-			$lines[] = '<p><strong>' . esc_html__( 'Online deelnemen:', 'elementor-calendar-integration' ) . '</strong><br>';
-			$lines[] = '<a href="' . esc_url( $booking['meeting_url'] ) . '">' . esc_html( $booking['meeting_url'] ) . '</a></p>';
-		}
-
-		if ( $manage ) {
-			$lines[] = '<p>' . esc_html__( 'Wil je de afspraak annuleren of verzetten?', 'elementor-calendar-integration' ) . '<br>';
-			$lines[] = '<a href="' . esc_url( $manage ) . '">' . esc_html__( 'Beheer je afspraak', 'elementor-calendar-integration' ) . '</a></p>';
-		}
-
-		$lines[] = '<p>' . esc_html__( 'Met vriendelijke groet,', 'elementor-calendar-integration' ) . '<br>' . esc_html( Settings::get( 'email.from_name', get_bloginfo( 'name' ) ) ) . '</p>';
-
-		return self::wrap( implode( "\n", $lines ) );
-	}
-
-	/**
-	 * Bouw de HTML-body voor de organisator.
-	 *
-	 * @param array $booking Boeking.
-	 * @return string
-	 */
-	private static function render_organizer_body( array $booking ) {
-		$when  = Formatter::human_range( $booking['start_utc'], $booking['end_utc'] );
-		$lines = array();
-
-		$lines[] = '<p>' . esc_html__( 'Er is een nieuwe afspraak geboekt.', 'elementor-calendar-integration' ) . '</p>';
-		$lines[] = '<ul>';
-		$lines[] = '<li><strong>' . esc_html__( 'Dienst:', 'elementor-calendar-integration' ) . '</strong> ' . esc_html( $booking['service_title'] ) . '</li>';
-		$lines[] = '<li><strong>' . esc_html__( 'Wanneer:', 'elementor-calendar-integration' ) . '</strong> ' . esc_html( $when ) . '</li>';
-		$lines[] = '<li><strong>' . esc_html__( 'Naam:', 'elementor-calendar-integration' ) . '</strong> ' . esc_html( $booking['customer_name'] ) . '</li>';
-		$lines[] = '<li><strong>' . esc_html__( 'E-mail:', 'elementor-calendar-integration' ) . '</strong> ' . esc_html( $booking['customer_email'] ) . '</li>';
-		if ( $booking['customer_phone'] ) {
-			$lines[] = '<li><strong>' . esc_html__( 'Telefoon:', 'elementor-calendar-integration' ) . '</strong> ' . esc_html( $booking['customer_phone'] ) . '</li>';
-		}
-
-		if ( ! empty( $booking['fields'] ) && is_array( $booking['fields'] ) ) {
-			foreach ( $booking['fields'] as $label => $value ) {
-				if ( '' !== $label && '_' === $label[0] ) {
-					continue; // Interne sleutels (bv. _config) niet tonen.
-				}
-				if ( in_array( $label, array( 'name', 'email', 'phone' ), true ) ) {
-					continue;
-				}
-				$value   = is_array( $value ) ? implode( ', ', $value ) : $value;
-				$lines[] = '<li><strong>' . esc_html( $label ) . ':</strong> ' . esc_html( $value ) . '</li>';
-			}
-		}
-		$lines[] = '</ul>';
-
-		return self::wrap( implode( "\n", $lines ) );
-	}
-
-	/**
-	 * Bouw de HTML-body voor een annulering.
+	 * Body voor een annulering.
 	 *
 	 * @param array $booking Boeking.
 	 * @return string
 	 */
 	private static function render_cancel_body( array $booking ) {
-		$when  = Formatter::human_range( $booking['start_utc'], $booking['end_utc'] );
-		$lines = array();
-		$lines[] = '<p>' . sprintf(
+		$when = Formatter::human_range( $booking['start_utc'], $booking['end_utc'] );
+		return '<p>' . sprintf(
 			/* translators: 1: dienst, 2: tijdstip */
 			esc_html__( 'De afspraak "%1$s" op %2$s is geannuleerd.', 'elementor-calendar-integration' ),
 			esc_html( $booking['service_title'] ),
 			esc_html( $when )
 		) . '</p>';
-		return self::wrap( implode( "\n", $lines ) );
 	}
 
 	/**
-	 * Omhul de inhoud met een eenvoudige HTML-wrapper.
+	 * Zet HTML om naar platte tekst voor een onderwerpregel.
+	 *
+	 * @param string $text Tekst.
+	 * @return string
+	 */
+	private static function plain( $text ) {
+		return trim( wp_strip_all_tags( (string) $text ) );
+	}
+
+	/**
+	 * Omhul de inhoud met een eenvoudige, responsieve HTML-wrapper.
 	 *
 	 * @param string $content Inhoud.
 	 * @return string
 	 */
 	private static function wrap( $content ) {
-		return '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.5;">' . $content . '</div>';
+		return '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.6;max-width:600px;">' . $content . '</div>';
 	}
 }

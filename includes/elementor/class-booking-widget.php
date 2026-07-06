@@ -15,6 +15,7 @@ use Elementor\Group_Control_Typography;
 use Elementor\Group_Control_Border;
 use Elementor\Group_Control_Background;
 use Elementor\Repeater;
+use HelloGekko\ECI\Email_Templates;
 use HelloGekko\ECI\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -76,6 +77,7 @@ class Booking_Widget extends \Elementor\Widget_Base {
 	protected function register_controls() {
 		$this->register_content_controls();
 		$this->register_field_controls();
+		$this->register_email_controls();
 		$this->register_text_controls();
 		$this->register_style_controls();
 	}
@@ -405,6 +407,112 @@ class Booking_Widget extends \Elementor\Widget_Base {
 				'fields'      => $field_repeater->get_controls(),
 				'default'     => array(),
 				'title_field' => '{{{ label }}}',
+			)
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Content: e-mailtemplates met variabelen (zoals Elementor Forms).
+	 */
+	private function register_email_controls() {
+		$this->start_controls_section(
+			'section_email',
+			array(
+				'label' => __( 'E-mail', 'elementor-calendar-integration' ),
+				'tab'   => Controls_Manager::TAB_CONTENT,
+			)
+		);
+
+		// Variabelenlijst.
+		$vars  = '<strong>' . esc_html__( 'Beschikbare variabelen', 'elementor-calendar-integration' ) . ':</strong><br>';
+		$vars .= '<div style="line-height:1.8;font-size:11px;">';
+		foreach ( Email_Templates::available_tokens() as $token => $desc ) {
+			$vars .= '<code>' . esc_html( $token ) . '</code> — ' . esc_html( $desc ) . '<br>';
+		}
+		$vars .= '</div>';
+
+		$this->add_control(
+			'email_vars',
+			array(
+				'type' => Controls_Manager::RAW_HTML,
+				'raw'  => $vars,
+			)
+		);
+
+		// --- Bezoeker ---
+		$this->add_control(
+			'send_customer',
+			array(
+				'label'        => __( 'Bevestiging naar bezoeker sturen', 'elementor-calendar-integration' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'return_value' => 'yes',
+				'default'      => 'yes',
+				'separator'    => 'before',
+			)
+		);
+
+		$this->add_control(
+			'customer_subject',
+			array(
+				'label'     => __( 'Onderwerp (bezoeker)', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => Email_Templates::default_customer_subject(),
+				'condition' => array( 'send_customer' => 'yes' ),
+			)
+		);
+
+		$this->add_control(
+			'customer_body',
+			array(
+				'label'     => __( 'Bericht (bezoeker)', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::WYSIWYG,
+				'default'   => Email_Templates::default_customer_body(),
+				'condition' => array( 'send_customer' => 'yes' ),
+			)
+		);
+
+		// --- Organisator ---
+		$this->add_control(
+			'send_organizer',
+			array(
+				'label'        => __( 'Melding naar organisator sturen', 'elementor-calendar-integration' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'return_value' => 'yes',
+				'default'      => 'yes',
+				'separator'    => 'before',
+			)
+		);
+
+		$this->add_control(
+			'organizer_to',
+			array(
+				'label'       => __( 'Ontvanger (organisator)', 'elementor-calendar-integration' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => '',
+				'placeholder' => __( 'Standaard: e-mail van de gekoppelde agenda', 'elementor-calendar-integration' ),
+				'condition'   => array( 'send_organizer' => 'yes' ),
+			)
+		);
+
+		$this->add_control(
+			'organizer_subject',
+			array(
+				'label'     => __( 'Onderwerp (organisator)', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => Email_Templates::default_organizer_subject(),
+				'condition' => array( 'send_organizer' => 'yes' ),
+			)
+		);
+
+		$this->add_control(
+			'organizer_body',
+			array(
+				'label'     => __( 'Bericht (organisator)', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::WYSIWYG,
+				'default'   => Email_Templates::default_organizer_body(),
+				'condition' => array( 'send_organizer' => 'yes' ),
 			)
 		);
 
@@ -787,21 +895,64 @@ class Booking_Widget extends \Elementor\Widget_Base {
 			$redirect = esc_url_raw( $settings['redirect_url']['url'] );
 		}
 
+		$email = array(
+			'send_customer'     => ( 'yes' === $settings['send_customer'] ),
+			'send_organizer'    => ( 'yes' === $settings['send_organizer'] ),
+			'customer_subject'  => (string) $settings['customer_subject'],
+			'customer_body'     => (string) $settings['customer_body'],
+			'organizer_to'      => (string) $settings['organizer_to'],
+			'organizer_subject' => (string) $settings['organizer_subject'],
+			'organizer_body'    => (string) $settings['organizer_body'],
+		);
+
 		$data = array(
-			'account'  => $account_id,
-			'service'  => $settings['service_title'],
-			'duration' => (int) $settings['duration'],
-			'meet'     => ( 'yes' === $settings['add_meet'] ) ? 1 : 0,
-			'redirect' => $redirect,
-			'config'   => $config,
-			'fields'   => $fields,
-			'texts'    => $texts,
+			'account'   => $account_id,
+			'service'   => $settings['service_title'],
+			'duration'  => (int) $settings['duration'],
+			'meet'      => ( 'yes' === $settings['add_meet'] ) ? 1 : 0,
+			'redirect'  => $redirect,
+			'config'    => $config,
+			'fields'    => $fields,
+			'texts'     => $texts,
+			'email'     => $email,
+			'email_sig' => Email_Templates::sign( $email ),
 		);
 
 		printf(
-			'<div class="eci-booking" data-eci="%s"></div>',
-			esc_attr( wp_json_encode( $data ) )
+			'<div class="eci-booking" data-eci="%s">%s</div>',
+			esc_attr( wp_json_encode( $data ) ),
+			$this->skeleton_html( $settings['service_title'], isset( $texts['heading'] ) ? $texts['heading'] : '' )
 		);
+	}
+
+	/**
+	 * Server-side skelet zodat de widget zichtbaar is vóór de JavaScript laadt
+	 * (o.a. in de Elementor-editor). De front-end JS vervangt dit door de
+	 * echte agenda.
+	 *
+	 * @param string $service Dienstnaam.
+	 * @param string $heading Kop.
+	 * @return string
+	 */
+	private function skeleton_html( $service, $heading ) {
+		$html  = '<div class="eci-skeleton">';
+		if ( $heading ) {
+			$html .= '<div class="eci-header"><h3 class="eci-title">' . esc_html( $heading ) . '</h3></div>';
+		}
+		$html .= '<p class="eci-label">' . esc_html__( 'Kies een dag', 'elementor-calendar-integration' ) . '</p>';
+		$html .= '<div class="eci-skel-row">';
+		for ( $i = 0; $i < 6; $i++ ) {
+			$html .= '<span class="eci-skel-pill"></span>';
+		}
+		$html .= '</div>';
+		$html .= '<p class="eci-label">' . esc_html__( 'Kies een tijd', 'elementor-calendar-integration' ) . '</p>';
+		$html .= '<div class="eci-skel-row">';
+		for ( $i = 0; $i < 6; $i++ ) {
+			$html .= '<span class="eci-skel-slot"></span>';
+		}
+		$html .= '</div>';
+		$html .= '</div>';
+		return $html;
 	}
 
 	/**

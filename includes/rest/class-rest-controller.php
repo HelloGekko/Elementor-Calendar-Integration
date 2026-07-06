@@ -14,6 +14,7 @@ namespace HelloGekko\ECI\Rest;
 
 use HelloGekko\ECI\Availability;
 use HelloGekko\ECI\Booking_Service;
+use HelloGekko\ECI\Email_Templates;
 use HelloGekko\ECI\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -174,6 +175,7 @@ class Rest_Controller {
 			'customer_phone' => $phone,
 			'fields'         => $stored,
 			'source_url'     => esc_url_raw( (string) $request->get_param( 'source_url' ) ),
+			'email_config'   => $this->verify_email_config( $request ),
 		);
 
 		$booking = Booking_Service::create( $req );
@@ -238,6 +240,40 @@ class Rest_Controller {
 	/* ---------------------------------------------------------------------
 	 * Helpers
 	 * ------------------------------------------------------------------- */
+
+	/**
+	 * Verifieer en normaliseer de (ondertekende) e-mailconfig uit de widget.
+	 *
+	 * Zonder geldige handtekening geven we null terug; dan gebruikt de mailer
+	 * de standaardtemplates. Zo kan een bezoeker de mailinhoud/ontvanger niet
+	 * manipuleren.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return array|null
+	 */
+	private function verify_email_config( \WP_REST_Request $request ) {
+		$config = $request->get_param( 'email' );
+		$sig    = $request->get_param( 'email_sig' );
+
+		if ( ! is_array( $config ) || ! is_string( $sig ) ) {
+			return null;
+		}
+
+		if ( ! Email_Templates::verify( $config, $sig ) ) {
+			return null;
+		}
+
+		// Geverifieerd = door de beheerder ingesteld. Licht opschonen.
+		return array(
+			'send_customer'     => ! empty( $config['send_customer'] ),
+			'send_organizer'    => ! empty( $config['send_organizer'] ),
+			'customer_subject'  => isset( $config['customer_subject'] ) ? (string) $config['customer_subject'] : '',
+			'customer_body'     => isset( $config['customer_body'] ) ? wp_kses_post( (string) $config['customer_body'] ) : '',
+			'organizer_to'      => isset( $config['organizer_to'] ) ? sanitize_email( (string) $config['organizer_to'] ) : '',
+			'organizer_subject' => isset( $config['organizer_subject'] ) ? (string) $config['organizer_subject'] : '',
+			'organizer_body'    => isset( $config['organizer_body'] ) ? wp_kses_post( (string) $config['organizer_body'] ) : '',
+		);
+	}
 
 	/**
 	 * Sanitize de beschikbaarheids-config vanuit de client.
