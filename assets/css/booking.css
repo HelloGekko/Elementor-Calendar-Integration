@@ -389,6 +389,17 @@
 	min-width: 0;
 }
 
+/* Procent -> grid-span (12 kolommen). Gebruikt door de responsive
+   kolombreedte-control: grid-column: span var(--sp-<procent>). */
+.eci-booking {
+	--sp-100: 12;
+	--sp-75: 9;
+	--sp-66: 8;
+	--sp-50: 6;
+	--sp-33: 4;
+	--sp-25: 3;
+}
+
 /* Formulier als 12-koloms grid (voor de veldbreedtes). */
 .eci-form {
 	display: grid;
@@ -734,8 +745,9 @@
 	.eci-types {
 		grid-template-columns: 1fr !important;
 	}
-	/* Alle velden full-width op mobiel, ongeacht ingestelde kolombreedte. */
-	.eci-form > * {
+	/* Adresvelden altijd full-width op mobiel; de gewone velden volgen de
+	   per-apparaat ingestelde kolombreedte (Elementor responsive). */
+	.eci-field--addr {
 		grid-column: span 12 !important;
 	}
 }

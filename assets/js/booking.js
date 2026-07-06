@@ -564,7 +564,11 @@
 		var reqMark = ( f.required && showReq ) ? ' *' : '';
 
 		var wrap = el( 'div', 'eci-field' );
-		setSpan( wrap, f.width );
+		// Kolombreedte komt via Elementor's responsive CSS op deze class
+		// (desktop/tablet/mobiel), niet via een vaste inline-breedte.
+		if ( f.item_id ) {
+			wrap.classList.add( 'elementor-repeater-item-' + f.item_id );
+		}
 		var lab = el( 'label', 'eci-field__label', f.label );
 		if ( reqMark ) {
 			lab.appendChild( el( 'span', 'eci-req', ' *' ) );
@@ -619,7 +623,7 @@
 	};
 
 	BookingWidget.prototype.addrField = function ( key, label, required, width ) {
-		var wrap = el( 'div', 'eci-field' );
+		var wrap = el( 'div', 'eci-field eci-field--addr' );
 		setSpan( wrap, width );
 		var lab = el( 'label', 'eci-field__label', label );
 		if ( required ) {

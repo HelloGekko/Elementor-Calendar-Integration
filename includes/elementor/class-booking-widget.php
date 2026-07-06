@@ -568,10 +568,16 @@ class Booking_Widget extends \Elementor\Widget_Base {
 		$field_repeater->add_responsive_control(
 			'width',
 			array(
-				'label'   => __( 'Kolombreedte', 'elementor-calendar-integration' ),
-				'type'    => Controls_Manager::SELECT,
-				'options' => $this->width_options(),
-				'default' => '100',
+				'label'          => __( 'Kolombreedte', 'elementor-calendar-integration' ),
+				'type'           => Controls_Manager::SELECT,
+				'options'        => $this->width_options(),
+				'default'        => '100',
+				'mobile_default' => '100',
+				// Genereert responsive CSS per apparaat (desktop/tablet/mobiel).
+				// De --sp-* variabelen (in booking.css) zetten % om naar grid-spans.
+				'selectors'      => array(
+					'{{WRAPPER}} .eci-field{{CURRENT_ITEM}}' => 'grid-column: span var(--sp-{{VALUE}}, 12);',
+				),
 			)
 		);
 
@@ -1415,15 +1421,16 @@ class Booking_Widget extends \Elementor\Widget_Base {
 	 * @return string
 	 */
 	private function render_field_html( $f, $show_labels, $show_required ) {
-		$span    = $this->width_to_span( isset( $f['width'] ) ? $f['width'] : '100' );
-		$style   = 'grid-column:span ' . $span;
-		$req     = ( ! empty( $f['required'] ) && $show_required ) ? ' <span class="eci-req">*</span>' : '';
-		$label   = isset( $f['label'] ) ? $f['label'] : '';
-		$ph      = isset( $f['placeholder'] ) ? $f['placeholder'] : '';
-		$type    = isset( $f['type'] ) ? $f['type'] : 'text';
+		// Kolombreedte komt via Elementor's responsive CSS op de repeater-item-
+		// class; geen inline stijl (anders wint die van de responsive regels).
+		$item_class = ! empty( $f['item_id'] ) ? ' elementor-repeater-item-' . sanitize_html_class( $f['item_id'] ) : '';
+		$req        = ( ! empty( $f['required'] ) && $show_required ) ? ' <span class="eci-req">*</span>' : '';
+		$label      = isset( $f['label'] ) ? $f['label'] : '';
+		$ph         = isset( $f['placeholder'] ) ? $f['placeholder'] : '';
+		$type       = isset( $f['type'] ) ? $f['type'] : 'text';
 
 		if ( 'checkbox' === $type ) {
-			return '<div class="eci-field eci-field--check" style="' . esc_attr( $style ) . '">'
+			return '<div class="eci-field eci-field--check' . esc_attr( $item_class ) . '">'
 				. '<label class="eci-check"><input type="checkbox" disabled> <span>' . esc_html( $label ) . ( $req ? ' *' : '' ) . '</span></label>'
 				. '</div>';
 		}
@@ -1438,7 +1445,7 @@ class Booking_Widget extends \Elementor\Widget_Base {
 			$control    = '<input type="' . esc_attr( $input_type ) . '" class="eci-input" placeholder="' . esc_attr( $ph ) . '" disabled>';
 		}
 
-		$out  = '<div class="eci-field" style="' . esc_attr( $style ) . '">';
+		$out = '<div class="eci-field' . esc_attr( $item_class ) . '">';
 		if ( $show_labels ) {
 			$out .= '<label class="eci-field__label">' . esc_html( $label ) . $req . '</label>';
 		}
@@ -1597,6 +1604,7 @@ class Booking_Widget extends \Elementor\Widget_Base {
 				'required'    => ( isset( $row['required'] ) && 'yes' === $row['required'] ),
 				'options'     => $options,
 				'width'       => ( isset( $row['width'] ) && $row['width'] ) ? $row['width'] : '100',
+				'item_id'     => isset( $row['_id'] ) ? $row['_id'] : '',
 			);
 			$index++;
 		}
