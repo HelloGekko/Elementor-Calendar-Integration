@@ -92,7 +92,7 @@
 	 * @param {string}   emptyText  Tekst als er niets beschikbaar is.
 	 * @return {HTMLElement}
 	 */
-	function buildScheduler( days, today, onPick, emptyText ) {
+	function buildScheduler( days, today, onPick, emptyText, timesLabel ) {
 		var wrap = el( 'div', 'eci-scheduler' );
 
 		if ( ! days.length ) {
@@ -131,7 +131,10 @@
 				times.appendChild( el( 'div', 'eci-empty', emptyText ) );
 				return;
 			}
-			times.appendChild( el( 'div', 'eci-cal-times__label', day.label ) );
+			if ( timesLabel ) {
+				times.appendChild( el( 'div', 'eci-cal-times__label', timesLabel ) );
+			}
+			times.appendChild( el( 'div', 'eci-cal-times__date', day.label ) );
 			var grid = el( 'div', 'eci-times-grid' );
 			day.slots.forEach( function ( slot ) {
 				var btn = el( 'button', 'eci-slot', slot.label );
@@ -244,7 +247,8 @@
 	BookingWidget.prototype.render = function () {
 		clear( this.root );
 
-		if ( this.t( 'heading' ) || this.t( 'intro' ) ) {
+		var showHeading = this.texts.show_heading !== false;
+		if ( showHeading && ( this.t( 'heading' ) || this.t( 'intro' ) ) ) {
 			var header = el( 'div', 'eci-header' );
 			if ( this.t( 'heading' ) ) {
 				header.appendChild( el( 'h3', 'eci-title', this.t( 'heading' ) ) );
@@ -277,10 +281,108 @@
 		return !! this.data.meet;
 	};
 
+	// Toon een view zonder animatie.
+	BookingWidget.prototype.mountView = function ( node ) {
+		clear( this.stage );
+		node.style.cssText = '';
+		this.stage.appendChild( node );
+		this.currentView = node;
+	};
+
+	// Wissel naar een view met een slide (forward = van rechts, backward = van links).
+	BookingWidget.prototype.transitionTo = function ( node, dir ) {
+		var self = this;
+		var stage = this.stage;
+		var oldNode = this.currentView;
+
+		var reduced = window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+		if ( ! oldNode || reduced ) {
+			this.mountView( node );
+			return;
+		}
+
+		var enterFrom = 'backward' === dir ? '-100%' : '100%';
+		var oldExit = 'backward' === dir ? '100%' : '-100%';
+
+		stage.style.position = 'relative';
+		stage.style.overflow = 'hidden';
+		var oldH = stage.offsetHeight;
+
+		node.style.cssText = '';
+		node.style.position = 'absolute';
+		node.style.top = '0';
+		node.style.left = '0';
+		node.style.right = '0';
+		node.style.transform = 'translateX(' + enterFrom + ')';
+		node.style.transition = 'none';
+		stage.appendChild( node );
+		var newH = node.offsetHeight;
+
+		oldNode.style.position = 'absolute';
+		oldNode.style.top = '0';
+		oldNode.style.left = '0';
+		oldNode.style.right = '0';
+		oldNode.style.transform = 'translateX(0)';
+		oldNode.style.transition = 'none';
+		oldNode.style.willChange = 'transform';
+
+		stage.style.height = oldH + 'px';
+		void stage.offsetHeight; // reflow
+
+		var dur = '0.32s';
+		node.style.transition = 'transform ' + dur + ' ease';
+		oldNode.style.transition = 'transform ' + dur + ' ease, opacity ' + dur + ' ease';
+		stage.style.transition = 'height ' + dur + ' ease';
+
+		node.style.transform = 'translateX(0)';
+		oldNode.style.transform = 'translateX(' + oldExit + ')';
+		oldNode.style.opacity = '0';
+		stage.style.height = newH + 'px';
+
+		var finished = false;
+		var done = function () {
+			if ( finished ) {
+				return;
+			}
+			finished = true;
+			node.removeEventListener( 'transitionend', onEnd );
+			if ( oldNode.parentNode ) {
+				oldNode.parentNode.removeChild( oldNode );
+			}
+			oldNode.style.cssText = '';
+			node.style.cssText = '';
+			stage.style.height = '';
+			stage.style.overflow = '';
+			stage.style.position = '';
+			stage.style.transition = '';
+			self.currentView = node;
+		};
+		var onEnd = function ( e ) {
+			if ( e.target === node && 'transform' === e.propertyName ) {
+				done();
+			}
+		};
+		node.addEventListener( 'transitionend', onEnd );
+		window.setTimeout( done, 480 );
+	};
+
+	BookingWidget.prototype.goForm = function ( slot, day ) {
+		this.selected = { start: slot.start, dayLabel: day.label, timeLabel: slot.label };
+		this.transitionTo( this.buildForm(), 'forward' );
+	};
+
+	BookingWidget.prototype.goBackToPicker = function () {
+		if ( this.pickerView ) {
+			this.transitionTo( this.pickerView, 'backward' );
+		} else {
+			this.showSlots();
+		}
+	};
+
 	BookingWidget.prototype.showTypes = function () {
 		var self = this;
-		clear( this.stage );
-		this.stage.appendChild( el( 'p', 'eci-label', this.data.types_label || 'Kies het type afspraak' ) );
+		var view = el( 'div', 'eci-view' );
+		view.appendChild( el( 'p', 'eci-label', this.data.types_label || 'Kies het type afspraak' ) );
 
 		var list = el( 'div', 'eci-types' );
 		( this.data.types || [] ).forEach( function ( t ) {
@@ -291,16 +393,23 @@
 			btn.appendChild( el( 'span', 'eci-type__sub', sub ) );
 			btn.addEventListener( 'click', function () {
 				self.appt = t;
-				self.showSlots();
+				self.pickerView = null; // Nieuw type = nieuwe beschikbaarheid.
+				self.showSlots( 'forward' );
 			} );
 			list.appendChild( btn );
 		} );
-		this.stage.appendChild( list );
+		view.appendChild( list );
+
+		if ( this.currentView ) {
+			this.transitionTo( view, 'backward' );
+		} else {
+			this.mountView( view );
+		}
 	};
 
-	BookingWidget.prototype.showSlots = function () {
+	BookingWidget.prototype.showSlots = function ( dir ) {
 		var self = this;
-		clear( this.stage );
+		var view = el( 'div', 'eci-view' );
 
 		if ( ( this.data.types || [] ).length > 1 ) {
 			var back = el( 'button', 'eci-back' );
@@ -310,54 +419,62 @@
 			back.addEventListener( 'click', function () {
 				self.showTypes();
 			} );
-			this.stage.appendChild( back );
+			view.appendChild( back );
 		}
 
-		this.stage.appendChild( el( 'p', 'eci-label', this.t( 'step_date_label', 'Kies een dag' ) ) );
+		view.appendChild( el( 'p', 'eci-label', this.t( 'step_date_label', 'Kies een dag' ) ) );
 
 		var loading = el( 'div', 'eci-loading' );
 		loading.appendChild( el( 'span', 'eci-spinner' ) );
 		loading.appendChild( el( 'span', '', this.t( 'loading_text', 'Laden…' ) ) );
-		this.stage.appendChild( loading );
+		view.appendChild( loading );
+
+		this.pickerView = view;
+
+		if ( this.currentView ) {
+			this.transitionTo( view, dir || 'backward' );
+		} else {
+			this.mountView( view );
+		}
 
 		request( '/slots', {
 			account_id: this.data.account,
 			config: this.data.config
 		} ).then( function ( res ) {
 			if ( loading.parentNode ) {
-				self.stage.removeChild( loading );
+				loading.parentNode.removeChild( loading );
 			}
 			if ( ! res.success ) {
-				self.stage.appendChild( el( 'div', 'eci-error', res.message || I18N.generic_error ) );
+				view.appendChild( el( 'div', 'eci-error', res.message || I18N.generic_error ) );
 				return;
 			}
 			var picker = buildScheduler(
 				res.days || [],
 				res.today || '',
 				function ( slot, day ) {
-					self.selected = { start: slot.start, dayLabel: day.label, timeLabel: slot.label };
-					self.showForm();
+					self.goForm( slot, day );
 				},
-				self.t( 'no_slots_text', 'Geen beschikbare tijden.' )
+				self.t( 'no_slots_text', 'Geen beschikbare tijden.' ),
+				self.t( 'step_time_label', 'Kies een tijd' )
 			);
-			self.stage.appendChild( picker );
+			view.appendChild( picker );
 		} );
 	};
 
-	BookingWidget.prototype.showForm = function () {
+	BookingWidget.prototype.buildForm = function () {
 		var self = this;
-		clear( this.stage );
+		var view = el( 'div', 'eci-view' );
 
 		var back = el( 'button', 'eci-back' );
 		back.type = 'button';
 		back.appendChild( el( 'span', 'eci-back__icon', '‹' ) );
 		back.appendChild( el( 'span', '', ' ' + this.t( 'back_label', 'Terug' ) ) );
 		back.addEventListener( 'click', function () {
-			self.showSlots();
+			self.goBackToPicker();
 		} );
-		this.stage.appendChild( back );
+		view.appendChild( back );
 
-		this.stage.appendChild( this.summaryBox() );
+		view.appendChild( this.summaryBox() );
 
 		var form = el( 'form', 'eci-form' );
 		form.noValidate = true;
@@ -401,7 +518,8 @@
 			self.submit( form, submit, msg, hp );
 		} );
 
-		this.stage.appendChild( form );
+		view.appendChild( form );
+		return view;
 	};
 
 	BookingWidget.prototype.summaryBox = function () {
@@ -589,12 +707,16 @@
 				window.location.href = self.data.redirect;
 				return;
 			}
-			self.showSuccess( res.booking );
+			self.goSuccess( res.booking );
 		} );
 	};
 
-	BookingWidget.prototype.showSuccess = function ( booking ) {
-		clear( this.stage );
+	BookingWidget.prototype.goSuccess = function ( booking ) {
+		this.transitionTo( this.buildSuccess( booking ), 'forward' );
+	};
+
+	BookingWidget.prototype.buildSuccess = function ( booking ) {
+		var view = el( 'div', 'eci-view' );
 		var box = el( 'div', 'eci-success' );
 		box.appendChild( el( 'div', 'eci-success__icon', '✓' ) );
 		box.appendChild( el( 'h4', 'eci-success__title', this.t( 'success_title', 'Bevestigd!' ) ) );
@@ -609,7 +731,8 @@
 			link.rel = 'noopener';
 			box.appendChild( link );
 		}
-		this.stage.appendChild( box );
+		view.appendChild( box );
+		return view;
 	};
 
 	/* ------------------------------------------------------------------ */
@@ -716,7 +839,8 @@
 				function ( slot ) {
 					self.doReschedule( slot.start );
 				},
-				'Geen beschikbare tijden.'
+				'Geen beschikbare tijden.',
+				I18N.choose_new || 'Kies een nieuw moment'
 			);
 			self.actions.appendChild( picker );
 		} );

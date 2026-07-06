@@ -76,10 +76,12 @@ class Booking_Widget extends \Elementor\Widget_Base {
 	 * Registreer alle controls.
 	 */
 	protected function register_controls() {
+		$this->register_header_controls();
 		$this->register_content_controls();
 		$this->register_types_controls();
 		$this->register_field_controls();
 		$this->register_email_controls();
+		$this->register_redirect_controls();
 		$this->register_text_controls();
 		$this->register_style_controls();
 	}
@@ -87,6 +89,83 @@ class Booking_Widget extends \Elementor\Widget_Base {
 	/* =====================================================================
 	 * CONTENT
 	 * ================================================================== */
+
+	/**
+	 * Content: titel & intro (met aan/uit-schakelaar).
+	 */
+	private function register_header_controls() {
+		$this->start_controls_section(
+			'section_header',
+			array(
+				'label' => __( 'Titel & intro', 'elementor-calendar-integration' ),
+				'tab'   => Controls_Manager::TAB_CONTENT,
+			)
+		);
+
+		$this->add_control(
+			'show_heading',
+			array(
+				'label'        => __( 'Titel tonen', 'elementor-calendar-integration' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'label_on'     => __( 'Aan', 'elementor-calendar-integration' ),
+				'label_off'    => __( 'Uit', 'elementor-calendar-integration' ),
+				'return_value' => 'yes',
+				'default'      => 'yes',
+			)
+		);
+
+		$this->add_control(
+			'text_heading',
+			array(
+				'label'     => __( 'Titel', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => __( 'Maak een afspraak', 'elementor-calendar-integration' ),
+				'condition' => array( 'show_heading' => 'yes' ),
+				'dynamic'   => array( 'active' => true ),
+			)
+		);
+
+		$this->add_control(
+			'text_intro',
+			array(
+				'label'     => __( 'Introtekst', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::TEXTAREA,
+				'default'   => '',
+				'condition' => array( 'show_heading' => 'yes' ),
+				'dynamic'   => array( 'active' => true ),
+			)
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Content: redirect na boeken (eigen sectie).
+	 */
+	private function register_redirect_controls() {
+		$this->start_controls_section(
+			'section_redirect',
+			array(
+				'label' => __( 'Na boeken (redirect)', 'elementor-calendar-integration' ),
+				'tab'   => Controls_Manager::TAB_CONTENT,
+			)
+		);
+
+		$this->add_control(
+			'redirect_url',
+			array(
+				'label'         => __( 'Redirect-URL', 'elementor-calendar-integration' ),
+				'type'          => Controls_Manager::URL,
+				'placeholder'   => 'https://…',
+				'show_external' => false,
+				'options'       => false,
+				'description'   => __( 'Laat leeg om een bevestiging in het element te tonen. Vul een URL in (bijv. een bedankpagina) om de bezoeker na een geslaagde boeking door te sturen.', 'elementor-calendar-integration' ),
+				'dynamic'       => array( 'active' => true ),
+			)
+		);
+
+		$this->end_controls_section();
+	}
 
 	/**
 	 * Content: agenda + beschikbaarheid.
@@ -155,19 +234,6 @@ class Booking_Widget extends \Elementor\Widget_Base {
 				'return_value' => 'yes',
 				'default'      => 'yes',
 				'description'  => __( 'Voegt automatisch een Google Meet- of Microsoft Teams-link toe aan de afspraak.', 'elementor-calendar-integration' ),
-			)
-		);
-
-		$this->add_control(
-			'redirect_url',
-			array(
-				'label'         => __( 'Redirect na boeken (optioneel)', 'elementor-calendar-integration' ),
-				'type'          => Controls_Manager::URL,
-				'placeholder'   => 'https://…',
-				'show_external' => false,
-				'options'       => false,
-				'description'   => __( 'Laat leeg om een bevestiging in het element te tonen. Vul een URL in (bijv. een bedankpagina) om de bezoeker na een geslaagde boeking door te sturen.', 'elementor-calendar-integration' ),
-				'dynamic'       => array( 'active' => true ),
 			)
 		);
 
@@ -631,8 +697,6 @@ class Booking_Widget extends \Elementor\Widget_Base {
 		);
 
 		$texts = array(
-			'heading'          => array( __( 'Kop', 'elementor-calendar-integration' ), __( 'Maak een afspraak', 'elementor-calendar-integration' ) ),
-			'intro'            => array( __( 'Introtekst', 'elementor-calendar-integration' ), '' ),
 			'step_date_label'  => array( __( 'Label: kies een dag', 'elementor-calendar-integration' ), __( 'Kies een dag', 'elementor-calendar-integration' ) ),
 			'step_time_label'  => array( __( 'Label: kies een tijd', 'elementor-calendar-integration' ), __( 'Kies een tijd', 'elementor-calendar-integration' ) ),
 			'name_label'       => array( __( 'Label: naam', 'elementor-calendar-integration' ), __( 'Naam', 'elementor-calendar-integration' ) ),
@@ -761,6 +825,90 @@ class Booking_Widget extends \Elementor\Widget_Base {
 				'type'       => Controls_Manager::DIMENSIONS,
 				'size_units' => array( 'px', 'em' ),
 				'selectors'  => array( '{{WRAPPER}} .eci-booking' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ),
+			)
+		);
+
+		$this->end_controls_section();
+
+		// Koppen & labels.
+		$this->start_controls_section(
+			'style_text',
+			array(
+				'label' => __( 'Koppen & labels', 'elementor-calendar-integration' ),
+				'tab'   => Controls_Manager::TAB_STYLE,
+			)
+		);
+
+		$this->add_control(
+			'title_heading',
+			array(
+				'label' => __( 'Titel', 'elementor-calendar-integration' ),
+				'type'  => Controls_Manager::HEADING,
+			)
+		);
+		$this->add_control(
+			'title_color',
+			array(
+				'label'     => __( 'Kleur', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-title' => 'color: {{VALUE}};' ),
+			)
+		);
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			array(
+				'name'     => 'title_typography',
+				'selector' => '{{WRAPPER}} .eci-title',
+			)
+		);
+
+		$this->add_control(
+			'intro_heading',
+			array(
+				'label'     => __( 'Introtekst', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
+			)
+		);
+		$this->add_control(
+			'intro_color',
+			array(
+				'label'     => __( 'Kleur', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-intro' => 'color: {{VALUE}};' ),
+			)
+		);
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			array(
+				'name'     => 'intro_typography',
+				'selector' => '{{WRAPPER}} .eci-intro',
+			)
+		);
+
+		$this->add_control(
+			'label_heading',
+			array(
+				'label'     => __( 'Labels (Kies een dag/tijd)', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
+			)
+		);
+		$this->add_control(
+			'label_color',
+			array(
+				'label'     => __( 'Kleur', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array(
+					'{{WRAPPER}} .eci-label, {{WRAPPER}} .eci-cal-times__label, {{WRAPPER}} .eci-cal__title' => 'color: {{VALUE}};',
+				),
+			)
+		);
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			array(
+				'name'     => 'label_typography',
+				'selector' => '{{WRAPPER}} .eci-label, {{WRAPPER}} .eci-cal-times__label',
 			)
 		);
 
@@ -910,12 +1058,15 @@ class Booking_Widget extends \Elementor\Widget_Base {
 			)
 		);
 
+		// Deze controls zetten CSS-variabelen (niet direct de eigenschap), zodat
+		// ze via var() worden gebruikt en jouw keuze niet door de plugin-defaults
+		// (of het thema) wordt overschreven.
 		$this->add_control(
 			'button_bg',
 			array(
 				'label'     => __( 'Achtergrond', 'elementor-calendar-integration' ),
 				'type'      => Controls_Manager::COLOR,
-				'selectors' => array( '{{WRAPPER}} .eci-btn--primary' => 'background-color: {{VALUE}};' ),
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-btn-bg: {{VALUE}};' ),
 			)
 		);
 		$this->add_control(
@@ -923,7 +1074,7 @@ class Booking_Widget extends \Elementor\Widget_Base {
 			array(
 				'label'     => __( 'Tekst', 'elementor-calendar-integration' ),
 				'type'      => Controls_Manager::COLOR,
-				'selectors' => array( '{{WRAPPER}} .eci-btn--primary' => 'color: {{VALUE}};' ),
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-btn-color: {{VALUE}};' ),
 			)
 		);
 		$this->add_responsive_control(
@@ -932,7 +1083,7 @@ class Booking_Widget extends \Elementor\Widget_Base {
 				'label'      => __( 'Binnenmarge', 'elementor-calendar-integration' ),
 				'type'       => Controls_Manager::DIMENSIONS,
 				'size_units' => array( 'px', 'em' ),
-				'selectors'  => array( '{{WRAPPER}} .eci-btn--primary' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ),
+				'selectors'  => array( '{{WRAPPER}} .eci-booking' => '--eci-btn-padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ),
 			)
 		);
 		$this->add_responsive_control(
@@ -942,7 +1093,7 @@ class Booking_Widget extends \Elementor\Widget_Base {
 				'type'       => Controls_Manager::SLIDER,
 				'size_units' => array( 'px' ),
 				'range'      => array( 'px' => array( 'min' => 0, 'max' => 40 ) ),
-				'selectors'  => array( '{{WRAPPER}} .eci-btn--primary' => 'border-radius: {{SIZE}}{{UNIT}};' ),
+				'selectors'  => array( '{{WRAPPER}} .eci-booking' => '--eci-btn-radius: {{SIZE}}{{UNIT}};' ),
 			)
 		);
 
@@ -988,6 +1139,7 @@ class Booking_Widget extends \Elementor\Widget_Base {
 		}
 		$texts['show_phone']    = ( 'yes' === $settings['show_phone'] );
 		$texts['require_phone'] = ( 'yes' === $settings['require_phone'] );
+		$texts['show_heading']  = ( 'yes' === $settings['show_heading'] );
 
 		$redirect = '';
 		if ( ! empty( $settings['redirect_url']['url'] ) ) {
@@ -1025,7 +1177,7 @@ class Booking_Widget extends \Elementor\Widget_Base {
 		printf(
 			'<div class="eci-booking" data-eci="%s">%s</div>',
 			esc_attr( wp_json_encode( $data ) ),
-			$this->skeleton_html( $settings['service_title'], isset( $texts['heading'] ) ? $texts['heading'] : '' )
+			$this->skeleton_html( $settings['service_title'], ( ! empty( $texts['show_heading'] ) && isset( $texts['heading'] ) ) ? $texts['heading'] : '' )
 		);
 	}
 

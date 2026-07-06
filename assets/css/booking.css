@@ -251,6 +251,12 @@
 
 .eci-cal-times__label {
 	font-weight: 600;
+	margin-bottom: 4px;
+}
+
+.eci-cal-times__date {
+	color: var(--eci-muted);
+	font-size: 0.9em;
 	margin-bottom: 12px;
 	text-transform: capitalize;
 }
@@ -270,7 +276,7 @@
 	border: 1px solid var(--eci-field-border) !important;
 	border-radius: var(--eci-slot-radius) !important;
 	padding: 11px 6px !important;
-	font-weight: 500 !important;
+	font-weight: 500;
 	text-align: center;
 	transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
@@ -487,12 +493,11 @@
 	justify-content: center;
 	width: auto;
 	border: 1px solid transparent !important;
-	border-radius: 10px !important;
-	padding: 13px 20px !important;
+	border-radius: var(--eci-btn-radius, 10px) !important;
+	padding: var(--eci-btn-padding, 13px 20px) !important;
 	font: inherit;
-	font-weight: 600 !important;
+	font-weight: 600;
 	text-decoration: none;
-	text-transform: none !important;
 	transition: opacity 0.15s ease, background 0.15s ease;
 }
 
@@ -501,8 +506,8 @@
 }
 
 .eci-booking .eci-btn--primary {
-	background: var(--eci-accent) !important;
-	color: var(--eci-accent-contrast) !important;
+	background: var(--eci-btn-bg, var(--eci-accent)) !important;
+	color: var(--eci-btn-color, var(--eci-accent-contrast)) !important;
 }
 
 .eci-booking .eci-btn--primary:hover {
