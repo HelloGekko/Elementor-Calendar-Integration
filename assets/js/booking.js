@@ -31,6 +31,22 @@
 		}
 	}
 
+	// Zet een breedte-percentage om naar een grid-span (12 kolommen).
+	function widthToSpan( w ) {
+		switch ( String( w ) ) {
+			case '75': return 9;
+			case '66': return 8;
+			case '50': return 6;
+			case '33': return 4;
+			case '25': return 3;
+			default: return 12;
+		}
+	}
+
+	function setSpan( node, w ) {
+		node.style.gridColumn = 'span ' + widthToSpan( w );
+	}
+
 	function toggleError( input, ok ) {
 		if ( ! input ) {
 			return;
@@ -385,6 +401,10 @@
 		view.appendChild( el( 'p', 'eci-label', this.data.types_label || 'Kies het type afspraak' ) );
 
 		var list = el( 'div', 'eci-types' );
+		var typeCount = ( this.data.types || [] ).length;
+		if ( typeCount > 0 ) {
+			list.style.gridTemplateColumns = 'repeat(' + typeCount + ', minmax(0, 1fr))';
+		}
 		( this.data.types || [] ).forEach( function ( t ) {
 			var btn = el( 'button', 'eci-type' );
 			btn.type = 'button';
@@ -474,15 +494,22 @@
 		} );
 		view.appendChild( back );
 
-		view.appendChild( this.summaryBox() );
+		// Twee kolommen: links de samenvatting (waar de kalender stond),
+		// rechts het formulier. Stapelt op smalle schermen.
+		var layout = el( 'div', 'eci-form-layout' );
+		var aside = el( 'div', 'eci-form-aside' );
+		aside.appendChild( this.summaryBox() );
+		layout.appendChild( aside );
+
+		var widths = this.data.widths || {};
 
 		var form = el( 'form', 'eci-form' );
 		form.noValidate = true;
 
-		form.appendChild( this.field( 'name', this.t( 'name_label', 'Naam' ), 'text', true ) );
-		form.appendChild( this.field( 'email', this.t( 'email_label', 'E-mailadres' ), 'email', true ) );
+		form.appendChild( this.field( 'name', this.t( 'name_label', 'Naam' ), 'text', true, widths.name ) );
+		form.appendChild( this.field( 'email', this.t( 'email_label', 'E-mailadres' ), 'email', true, widths.email ) );
 		if ( this.texts.show_phone ) {
-			form.appendChild( this.field( 'phone', this.t( 'phone_label', 'Telefoon' ), 'tel', !! this.texts.require_phone ) );
+			form.appendChild( this.field( 'phone', this.t( 'phone_label', 'Telefoon' ), 'tel', !! this.texts.require_phone, widths.phone ) );
 		}
 		( this.data.fields || [] ).forEach( function ( f ) {
 			form.appendChild( self.customField( f ) );
@@ -490,11 +517,9 @@
 
 		// Adresvelden bij "op locatie" met adres-aanvraag.
 		if ( this.appt && 'in_person' === this.appt.mode && this.appt.ask_address ) {
-			form.appendChild( this.addrField( 'street', this.t( 'addr_street_label', 'Straat en huisnummer' ), true ) );
-			var row = el( 'div', 'eci-field-row' );
-			row.appendChild( this.addrField( 'zip', this.t( 'addr_zip_label', 'Postcode' ), true ) );
-			row.appendChild( this.addrField( 'city', this.t( 'addr_city_label', 'Plaats' ), true ) );
-			form.appendChild( row );
+			form.appendChild( this.addrField( 'street', this.t( 'addr_street_label', 'Straat en huisnummer' ), true, '100' ) );
+			form.appendChild( this.addrField( 'zip', this.t( 'addr_zip_label', 'Postcode' ), true, '50' ) );
+			form.appendChild( this.addrField( 'city', this.t( 'addr_city_label', 'Plaats' ), true, '50' ) );
 		}
 
 		var hp = el( 'input' );
@@ -507,10 +532,12 @@
 		form.appendChild( hp );
 
 		var msg = el( 'div', 'eci-form__msg' );
+		msg.style.gridColumn = 'span 12';
 		form.appendChild( msg );
 
 		var submit = el( 'button', 'eci-btn eci-btn--primary eci-btn--block', this.t( 'submit_label', 'Bevestigen' ) );
 		submit.type = 'submit';
+		submit.style.gridColumn = 'span 12';
 		form.appendChild( submit );
 
 		form.addEventListener( 'submit', function ( e ) {
@@ -518,7 +545,8 @@
 			self.submit( form, submit, msg, hp );
 		} );
 
-		view.appendChild( form );
+		layout.appendChild( form );
+		view.appendChild( layout );
 		return view;
 	};
 
@@ -536,8 +564,9 @@
 		return box;
 	};
 
-	BookingWidget.prototype.field = function ( name, label, type, required ) {
+	BookingWidget.prototype.field = function ( name, label, type, required, width ) {
 		var wrap = el( 'div', 'eci-field' );
+		setSpan( wrap, width );
 		var lab = el( 'label', 'eci-field__label', label );
 		if ( required ) {
 			lab.appendChild( el( 'span', 'eci-req', ' *' ) );
@@ -554,8 +583,9 @@
 		return wrap;
 	};
 
-	BookingWidget.prototype.addrField = function ( key, label, required ) {
+	BookingWidget.prototype.addrField = function ( key, label, required, width ) {
 		var wrap = el( 'div', 'eci-field' );
+		setSpan( wrap, width );
 		var lab = el( 'label', 'eci-field__label', label );
 		if ( required ) {
 			lab.appendChild( el( 'span', 'eci-req', ' *' ) );
@@ -573,6 +603,7 @@
 
 	BookingWidget.prototype.customField = function ( f ) {
 		var wrap = el( 'div', 'eci-field' );
+		setSpan( wrap, f.width );
 		var lab = el( 'label', 'eci-field__label', f.label );
 		if ( f.required ) {
 			lab.appendChild( el( 'span', 'eci-req', ' *' ) );

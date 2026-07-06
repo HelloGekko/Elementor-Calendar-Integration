@@ -350,10 +350,38 @@
 }
 
 /* ---- Formulier ---- */
-.eci-form {
+/* Twee kolommen op de formulierstap: samenvatting links, formulier rechts. */
+.eci-form-layout {
 	display: flex;
-	flex-direction: column;
+	gap: 28px;
+	align-items: flex-start;
+}
+
+.eci-form-aside {
+	flex: 0 0 280px;
+	max-width: 320px;
+}
+
+.eci-form-aside .eci-summary {
+	margin-bottom: 0;
+}
+
+.eci-form-layout > .eci-form {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+/* Formulier als 12-koloms grid (voor de veldbreedtes). */
+.eci-form {
+	display: grid;
+	grid-template-columns: repeat(12, 1fr);
 	gap: 16px;
+	align-content: start;
+}
+
+.eci-form > * {
+	grid-column: span 12;
+	min-width: 0;
 }
 
 .eci-field {
@@ -628,11 +656,13 @@
 
 /* ---- Responsive ---- */
 @media (max-width: 720px) {
-	.eci-scheduler {
+	.eci-scheduler,
+	.eci-form-layout {
 		flex-direction: column;
 		gap: 18px;
 	}
-	.eci-cal {
+	.eci-cal,
+	.eci-form-aside {
 		flex: 1 1 auto;
 		max-width: 100%;
 		width: 100%;
@@ -651,6 +681,15 @@
 	}
 	.eci-actions .eci-btn {
 		flex: 1 1 auto;
+	}
+}
+
+@media (max-width: 520px) {
+	.eci-types {
+		grid-template-columns: 1fr !important;
+	}
+	.eci-form > * {
+		grid-column: span 12 !important;
 	}
 }
 

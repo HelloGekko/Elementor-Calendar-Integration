@@ -473,7 +473,23 @@ class Booking_Widget extends \Elementor\Widget_Base {
 	}
 
 	/**
-	 * Content: formuliervelden.
+	 * Breedte-opties voor velden (kolombreedte, zoals in een form).
+	 *
+	 * @return array
+	 */
+	private function width_options() {
+		return array(
+			'100' => '100%',
+			'75'  => '75%',
+			'66'  => '66%',
+			'50'  => '50%',
+			'33'  => '33%',
+			'25'  => '25%',
+		);
+	}
+
+	/**
+	 * Content: formuliervelden (labels én breedte per veld, zoals een form).
 	 */
 	private function register_field_controls() {
 		$this->start_controls_section(
@@ -484,32 +500,114 @@ class Booking_Widget extends \Elementor\Widget_Base {
 			)
 		);
 
+		// --- Naam (altijd, verplicht) ---
 		$this->add_control(
-			'fields_core_note',
+			'field_name_heading',
 			array(
-				'type' => Controls_Manager::RAW_HTML,
-				'raw'  => __( 'Naam en e-mailadres worden altijd gevraagd (verplicht).', 'elementor-calendar-integration' ),
+				'label' => __( 'Naam', 'elementor-calendar-integration' ),
+				'type'  => Controls_Manager::HEADING,
+			)
+		);
+		$this->add_control(
+			'text_name_label',
+			array(
+				'label'   => __( 'Label', 'elementor-calendar-integration' ),
+				'type'    => Controls_Manager::TEXT,
+				'default' => __( 'Naam', 'elementor-calendar-integration' ),
+			)
+		);
+		$this->add_responsive_control(
+			'name_width',
+			array(
+				'label'   => __( 'Breedte', 'elementor-calendar-integration' ),
+				'type'    => Controls_Manager::SELECT,
+				'options' => $this->width_options(),
+				'default' => '100',
 			)
 		);
 
+		// --- E-mail (altijd, verplicht) ---
+		$this->add_control(
+			'field_email_heading',
+			array(
+				'label'     => __( 'E-mailadres', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
+			)
+		);
+		$this->add_control(
+			'text_email_label',
+			array(
+				'label'   => __( 'Label', 'elementor-calendar-integration' ),
+				'type'    => Controls_Manager::TEXT,
+				'default' => __( 'E-mailadres', 'elementor-calendar-integration' ),
+			)
+		);
+		$this->add_responsive_control(
+			'email_width',
+			array(
+				'label'   => __( 'Breedte', 'elementor-calendar-integration' ),
+				'type'    => Controls_Manager::SELECT,
+				'options' => $this->width_options(),
+				'default' => '100',
+			)
+		);
+
+		// --- Telefoon (optioneel) ---
+		$this->add_control(
+			'field_phone_heading',
+			array(
+				'label'     => __( 'Telefoon', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
+			)
+		);
 		$this->add_control(
 			'show_phone',
 			array(
-				'label'        => __( 'Telefoonveld tonen', 'elementor-calendar-integration' ),
+				'label'        => __( 'Tonen', 'elementor-calendar-integration' ),
 				'type'         => Controls_Manager::SWITCHER,
 				'return_value' => 'yes',
 				'default'      => 'yes',
 			)
 		);
-
 		$this->add_control(
 			'require_phone',
 			array(
-				'label'        => __( 'Telefoon verplicht', 'elementor-calendar-integration' ),
+				'label'        => __( 'Verplicht', 'elementor-calendar-integration' ),
 				'type'         => Controls_Manager::SWITCHER,
 				'return_value' => 'yes',
 				'default'      => '',
 				'condition'    => array( 'show_phone' => 'yes' ),
+			)
+		);
+		$this->add_control(
+			'text_phone_label',
+			array(
+				'label'     => __( 'Label', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => __( 'Telefoonnummer', 'elementor-calendar-integration' ),
+				'condition' => array( 'show_phone' => 'yes' ),
+			)
+		);
+		$this->add_responsive_control(
+			'phone_width',
+			array(
+				'label'     => __( 'Breedte', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::SELECT,
+				'options'   => $this->width_options(),
+				'default'   => '100',
+				'condition' => array( 'show_phone' => 'yes' ),
+			)
+		);
+
+		// --- Extra velden ---
+		$this->add_control(
+			'field_extra_heading',
+			array(
+				'label'     => __( 'Extra velden', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
 			)
 		);
 
@@ -546,6 +644,15 @@ class Booking_Widget extends \Elementor\Widget_Base {
 				'default'     => '',
 				'condition'   => array( 'type' => 'select' ),
 				'description' => __( 'Alleen voor keuzelijst.', 'elementor-calendar-integration' ),
+			)
+		);
+		$field_repeater->add_control(
+			'width',
+			array(
+				'label'   => __( 'Breedte', 'elementor-calendar-integration' ),
+				'type'    => Controls_Manager::SELECT,
+				'options' => $this->width_options(),
+				'default' => '100',
 			)
 		);
 		$field_repeater->add_control(
@@ -699,9 +806,6 @@ class Booking_Widget extends \Elementor\Widget_Base {
 		$texts = array(
 			'step_date_label'  => array( __( 'Label: kies een dag', 'elementor-calendar-integration' ), __( 'Kies een dag', 'elementor-calendar-integration' ) ),
 			'step_time_label'  => array( __( 'Label: kies een tijd', 'elementor-calendar-integration' ), __( 'Kies een tijd', 'elementor-calendar-integration' ) ),
-			'name_label'       => array( __( 'Label: naam', 'elementor-calendar-integration' ), __( 'Naam', 'elementor-calendar-integration' ) ),
-			'email_label'      => array( __( 'Label: e-mail', 'elementor-calendar-integration' ), __( 'E-mailadres', 'elementor-calendar-integration' ) ),
-			'phone_label'      => array( __( 'Label: telefoon', 'elementor-calendar-integration' ), __( 'Telefoonnummer', 'elementor-calendar-integration' ) ),
 			'submit_label'     => array( __( 'Knop: bevestigen', 'elementor-calendar-integration' ), __( 'Afspraak bevestigen', 'elementor-calendar-integration' ) ),
 			'back_label'       => array( __( 'Knop: terug', 'elementor-calendar-integration' ), __( 'Terug', 'elementor-calendar-integration' ) ),
 			'loading_text'     => array( __( 'Laadtekst', 'elementor-calendar-integration' ), __( 'Beschikbaarheid laden…', 'elementor-calendar-integration' ) ),
@@ -1141,6 +1245,12 @@ class Booking_Widget extends \Elementor\Widget_Base {
 		$texts['require_phone'] = ( 'yes' === $settings['require_phone'] );
 		$texts['show_heading']  = ( 'yes' === $settings['show_heading'] );
 
+		$widths = array(
+			'name'  => ! empty( $settings['name_width'] ) ? $settings['name_width'] : '100',
+			'email' => ! empty( $settings['email_width'] ) ? $settings['email_width'] : '100',
+			'phone' => ! empty( $settings['phone_width'] ) ? $settings['phone_width'] : '100',
+		);
+
 		$redirect = '';
 		if ( ! empty( $settings['redirect_url']['url'] ) ) {
 			$redirect = esc_url_raw( $settings['redirect_url']['url'] );
@@ -1167,6 +1277,7 @@ class Booking_Widget extends \Elementor\Widget_Base {
 			'config'     => $config,
 			'fields'     => $fields,
 			'texts'      => $texts,
+			'widths'     => $widths,
 			'types'      => $types,
 			'types_sig'  => Signer::sign( $types ),
 			'types_label' => (string) $settings['types_label'],
@@ -1303,6 +1414,7 @@ class Booking_Widget extends \Elementor\Widget_Base {
 				'type'     => isset( $row['type'] ) ? $row['type'] : 'text',
 				'required' => ( isset( $row['required'] ) && 'yes' === $row['required'] ),
 				'options'  => $options,
+				'width'    => ( isset( $row['width'] ) && $row['width'] ) ? $row['width'] : '100',
 			);
 		}
 		return $fields;
