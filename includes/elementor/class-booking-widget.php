@@ -1,0 +1,851 @@
+<?php
+/**
+ * Elementor-widget: "Afspraak boeken".
+ *
+ * Rendert een container met alle configuratie in data-attributen; de
+ * front-end JavaScript bouwt hiermee de stap-voor-stap boekingsflow.
+ *
+ * @package HelloGekko\ECI\Elementor
+ */
+
+namespace HelloGekko\ECI\Elementor;
+
+use Elementor\Controls_Manager;
+use Elementor\Group_Control_Typography;
+use Elementor\Group_Control_Border;
+use Elementor\Group_Control_Background;
+use Elementor\Repeater;
+use HelloGekko\ECI\Settings;
+
+defined( 'ABSPATH' ) || exit;
+
+class Booking_Widget extends \Elementor\Widget_Base {
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public function get_name() {
+		return 'eci_booking';
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public function get_title() {
+		return __( 'Afspraak boeken', 'elementor-calendar-integration' );
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public function get_icon() {
+		return 'eicon-calendar';
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public function get_categories() {
+		return array( 'hellogekko', 'general' );
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public function get_keywords() {
+		return array( 'afspraak', 'agenda', 'booking', 'calendar', 'google', 'microsoft', 'kalender' );
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public function get_script_depends() {
+		return array( 'eci-booking' );
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public function get_style_depends() {
+		return array( 'eci-booking' );
+	}
+
+	/**
+	 * Registreer alle controls.
+	 */
+	protected function register_controls() {
+		$this->register_content_controls();
+		$this->register_field_controls();
+		$this->register_text_controls();
+		$this->register_style_controls();
+	}
+
+	/* =====================================================================
+	 * CONTENT
+	 * ================================================================== */
+
+	/**
+	 * Content: agenda + beschikbaarheid.
+	 */
+	private function register_content_controls() {
+		$this->start_controls_section(
+			'section_calendar',
+			array(
+				'label' => __( 'Agenda', 'elementor-calendar-integration' ),
+				'tab'   => Controls_Manager::TAB_CONTENT,
+			)
+		);
+
+		$accounts = Settings::account_options();
+
+		if ( empty( $accounts ) ) {
+			$this->add_control(
+				'no_accounts',
+				array(
+					'type'            => Controls_Manager::RAW_HTML,
+					'raw'             => __( 'Er zijn nog geen agenda-accounts gekoppeld. Ga naar <strong>Afspraken → Accounts</strong> in het WordPress-menu om een Google- of Microsoft-agenda te koppelen.', 'elementor-calendar-integration' ),
+					'content_classes' => 'elementor-panel-alert elementor-panel-alert-warning',
+				)
+			);
+		}
+
+		$this->add_control(
+			'account_id',
+			array(
+				'label'       => __( 'Agenda / persoon', 'elementor-calendar-integration' ),
+				'type'        => Controls_Manager::SELECT,
+				'options'     => $accounts,
+				'default'     => key( $accounts ),
+				'description' => __( 'Selecteer wie er geboekt kan worden via dit element.', 'elementor-calendar-integration' ),
+			)
+		);
+
+		$this->add_control(
+			'service_title',
+			array(
+				'label'   => __( 'Naam van de afspraak', 'elementor-calendar-integration' ),
+				'type'    => Controls_Manager::TEXT,
+				'default' => __( 'Kennismakingsgesprek', 'elementor-calendar-integration' ),
+			)
+		);
+
+		$this->add_control(
+			'duration',
+			array(
+				'label'   => __( 'Duur (minuten)', 'elementor-calendar-integration' ),
+				'type'    => Controls_Manager::NUMBER,
+				'min'     => 5,
+				'max'     => 480,
+				'step'    => 5,
+				'default' => 30,
+			)
+		);
+
+		$this->add_control(
+			'add_meet',
+			array(
+				'label'        => __( 'Online vergaderlink toevoegen', 'elementor-calendar-integration' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'label_on'     => __( 'Ja', 'elementor-calendar-integration' ),
+				'label_off'    => __( 'Nee', 'elementor-calendar-integration' ),
+				'return_value' => 'yes',
+				'default'      => 'yes',
+				'description'  => __( 'Voegt automatisch een Google Meet- of Microsoft Teams-link toe aan de afspraak.', 'elementor-calendar-integration' ),
+			)
+		);
+
+		$this->end_controls_section();
+
+		// Beschikbaarheid.
+		$this->start_controls_section(
+			'section_availability',
+			array(
+				'label' => __( 'Beschikbaarheid', 'elementor-calendar-integration' ),
+				'tab'   => Controls_Manager::TAB_CONTENT,
+			)
+		);
+
+		$this->add_control(
+			'min_notice_hours',
+			array(
+				'label'   => __( 'Minimale opzegtermijn (uren)', 'elementor-calendar-integration' ),
+				'type'    => Controls_Manager::NUMBER,
+				'min'     => 0,
+				'max'     => 720,
+				'default' => 4,
+			)
+		);
+
+		$this->add_control(
+			'max_days_ahead',
+			array(
+				'label'   => __( 'Maximaal vooruit boeken (dagen)', 'elementor-calendar-integration' ),
+				'type'    => Controls_Manager::NUMBER,
+				'min'     => 1,
+				'max'     => 365,
+				'default' => 30,
+			)
+		);
+
+		$this->add_control(
+			'step',
+			array(
+				'label'       => __( 'Interval tussen starttijden (minuten)', 'elementor-calendar-integration' ),
+				'type'        => Controls_Manager::NUMBER,
+				'min'         => 0,
+				'max'         => 240,
+				'default'     => 0,
+				'description' => __( 'Laat leeg/0 om de afspraakduur als interval te gebruiken.', 'elementor-calendar-integration' ),
+			)
+		);
+
+		$this->add_control(
+			'buffer_before',
+			array(
+				'label'   => __( 'Buffer vóór afspraak (minuten)', 'elementor-calendar-integration' ),
+				'type'    => Controls_Manager::NUMBER,
+				'min'     => 0,
+				'max'     => 240,
+				'default' => 0,
+			)
+		);
+
+		$this->add_control(
+			'buffer_after',
+			array(
+				'label'   => __( 'Buffer ná afspraak (minuten)', 'elementor-calendar-integration' ),
+				'type'    => Controls_Manager::NUMBER,
+				'min'     => 0,
+				'max'     => 240,
+				'default' => 0,
+			)
+		);
+
+		$this->add_control(
+			'max_per_day',
+			array(
+				'label'       => __( 'Max. afspraken per dag', 'elementor-calendar-integration' ),
+				'type'        => Controls_Manager::NUMBER,
+				'min'         => 0,
+				'max'         => 100,
+				'default'     => 0,
+				'description' => __( '0 = onbeperkt.', 'elementor-calendar-integration' ),
+			)
+		);
+
+		$this->add_control(
+			'hours_heading',
+			array(
+				'label'     => __( 'Werktijden', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
+			)
+		);
+
+		$hours_repeater = new Repeater();
+		$hours_repeater->add_control(
+			'day',
+			array(
+				'label'   => __( 'Dag', 'elementor-calendar-integration' ),
+				'type'    => Controls_Manager::SELECT,
+				'options' => array(
+					'1' => __( 'Maandag', 'elementor-calendar-integration' ),
+					'2' => __( 'Dinsdag', 'elementor-calendar-integration' ),
+					'3' => __( 'Woensdag', 'elementor-calendar-integration' ),
+					'4' => __( 'Donderdag', 'elementor-calendar-integration' ),
+					'5' => __( 'Vrijdag', 'elementor-calendar-integration' ),
+					'6' => __( 'Zaterdag', 'elementor-calendar-integration' ),
+					'7' => __( 'Zondag', 'elementor-calendar-integration' ),
+				),
+				'default' => '1',
+			)
+		);
+		$hours_repeater->add_control(
+			'start',
+			array(
+				'label'   => __( 'Van (uu:mm)', 'elementor-calendar-integration' ),
+				'type'    => Controls_Manager::TEXT,
+				'default' => '09:00',
+			)
+		);
+		$hours_repeater->add_control(
+			'end',
+			array(
+				'label'   => __( 'Tot (uu:mm)', 'elementor-calendar-integration' ),
+				'type'    => Controls_Manager::TEXT,
+				'default' => '17:00',
+			)
+		);
+
+		$this->add_control(
+			'working_hours',
+			array(
+				'label'       => __( 'Werktijden per dag', 'elementor-calendar-integration' ),
+				'type'        => Controls_Manager::REPEATER,
+				'fields'      => $hours_repeater->get_controls(),
+				'default'     => array(
+					array( 'day' => '1', 'start' => '09:00', 'end' => '17:00' ),
+					array( 'day' => '2', 'start' => '09:00', 'end' => '17:00' ),
+					array( 'day' => '3', 'start' => '09:00', 'end' => '17:00' ),
+					array( 'day' => '4', 'start' => '09:00', 'end' => '17:00' ),
+					array( 'day' => '5', 'start' => '09:00', 'end' => '17:00' ),
+				),
+				'title_field' => '{{{ day }}} · {{{ start }}}-{{{ end }}}',
+				'description' => __( 'Voeg meerdere rijen voor dezelfde dag toe voor bijvoorbeeld een pauze (ochtend en middag apart).', 'elementor-calendar-integration' ),
+			)
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Content: formuliervelden.
+	 */
+	private function register_field_controls() {
+		$this->start_controls_section(
+			'section_fields',
+			array(
+				'label' => __( 'Velden', 'elementor-calendar-integration' ),
+				'tab'   => Controls_Manager::TAB_CONTENT,
+			)
+		);
+
+		$this->add_control(
+			'fields_core_note',
+			array(
+				'type' => Controls_Manager::RAW_HTML,
+				'raw'  => __( 'Naam en e-mailadres worden altijd gevraagd (verplicht).', 'elementor-calendar-integration' ),
+			)
+		);
+
+		$this->add_control(
+			'show_phone',
+			array(
+				'label'        => __( 'Telefoonveld tonen', 'elementor-calendar-integration' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'return_value' => 'yes',
+				'default'      => 'yes',
+			)
+		);
+
+		$this->add_control(
+			'require_phone',
+			array(
+				'label'        => __( 'Telefoon verplicht', 'elementor-calendar-integration' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'return_value' => 'yes',
+				'default'      => '',
+				'condition'    => array( 'show_phone' => 'yes' ),
+			)
+		);
+
+		$field_repeater = new Repeater();
+		$field_repeater->add_control(
+			'label',
+			array(
+				'label'   => __( 'Label', 'elementor-calendar-integration' ),
+				'type'    => Controls_Manager::TEXT,
+				'default' => __( 'Extra vraag', 'elementor-calendar-integration' ),
+			)
+		);
+		$field_repeater->add_control(
+			'type',
+			array(
+				'label'   => __( 'Type', 'elementor-calendar-integration' ),
+				'type'    => Controls_Manager::SELECT,
+				'options' => array(
+					'text'     => __( 'Tekst', 'elementor-calendar-integration' ),
+					'textarea' => __( 'Tekstvak', 'elementor-calendar-integration' ),
+					'email'    => __( 'E-mail', 'elementor-calendar-integration' ),
+					'tel'      => __( 'Telefoon', 'elementor-calendar-integration' ),
+					'select'   => __( 'Keuzelijst', 'elementor-calendar-integration' ),
+					'checkbox' => __( 'Aanvinkvakje', 'elementor-calendar-integration' ),
+				),
+				'default' => 'text',
+			)
+		);
+		$field_repeater->add_control(
+			'options',
+			array(
+				'label'       => __( 'Opties (één per regel)', 'elementor-calendar-integration' ),
+				'type'        => Controls_Manager::TEXTAREA,
+				'default'     => '',
+				'condition'   => array( 'type' => 'select' ),
+				'description' => __( 'Alleen voor keuzelijst.', 'elementor-calendar-integration' ),
+			)
+		);
+		$field_repeater->add_control(
+			'required',
+			array(
+				'label'        => __( 'Verplicht', 'elementor-calendar-integration' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'return_value' => 'yes',
+				'default'      => '',
+			)
+		);
+
+		$this->add_control(
+			'custom_fields',
+			array(
+				'label'       => __( 'Extra velden', 'elementor-calendar-integration' ),
+				'type'        => Controls_Manager::REPEATER,
+				'fields'      => $field_repeater->get_controls(),
+				'default'     => array(),
+				'title_field' => '{{{ label }}}',
+			)
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Content: teksten/labels.
+	 */
+	private function register_text_controls() {
+		$this->start_controls_section(
+			'section_texts',
+			array(
+				'label' => __( 'Teksten', 'elementor-calendar-integration' ),
+				'tab'   => Controls_Manager::TAB_CONTENT,
+			)
+		);
+
+		$texts = array(
+			'heading'          => array( __( 'Kop', 'elementor-calendar-integration' ), __( 'Maak een afspraak', 'elementor-calendar-integration' ) ),
+			'intro'            => array( __( 'Introtekst', 'elementor-calendar-integration' ), '' ),
+			'step_date_label'  => array( __( 'Label: kies een dag', 'elementor-calendar-integration' ), __( 'Kies een dag', 'elementor-calendar-integration' ) ),
+			'step_time_label'  => array( __( 'Label: kies een tijd', 'elementor-calendar-integration' ), __( 'Kies een tijd', 'elementor-calendar-integration' ) ),
+			'name_label'       => array( __( 'Label: naam', 'elementor-calendar-integration' ), __( 'Naam', 'elementor-calendar-integration' ) ),
+			'email_label'      => array( __( 'Label: e-mail', 'elementor-calendar-integration' ), __( 'E-mailadres', 'elementor-calendar-integration' ) ),
+			'phone_label'      => array( __( 'Label: telefoon', 'elementor-calendar-integration' ), __( 'Telefoonnummer', 'elementor-calendar-integration' ) ),
+			'submit_label'     => array( __( 'Knop: bevestigen', 'elementor-calendar-integration' ), __( 'Afspraak bevestigen', 'elementor-calendar-integration' ) ),
+			'back_label'       => array( __( 'Knop: terug', 'elementor-calendar-integration' ), __( 'Terug', 'elementor-calendar-integration' ) ),
+			'loading_text'     => array( __( 'Laadtekst', 'elementor-calendar-integration' ), __( 'Beschikbaarheid laden…', 'elementor-calendar-integration' ) ),
+			'no_slots_text'    => array( __( 'Geen slots-tekst', 'elementor-calendar-integration' ), __( 'Geen beschikbare tijden gevonden.', 'elementor-calendar-integration' ) ),
+			'success_title'    => array( __( 'Succes: titel', 'elementor-calendar-integration' ), __( 'Afspraak bevestigd!', 'elementor-calendar-integration' ) ),
+			'success_message'  => array( __( 'Succes: bericht', 'elementor-calendar-integration' ), __( 'Je ontvangt een e-mail met alle details.', 'elementor-calendar-integration' ) ),
+		);
+
+		foreach ( $texts as $key => $data ) {
+			$this->add_control(
+				'text_' . $key,
+				array(
+					'label'   => $data[0],
+					'type'    => in_array( $key, array( 'intro', 'success_message' ), true ) ? Controls_Manager::TEXTAREA : Controls_Manager::TEXT,
+					'default' => $data[1],
+				)
+			);
+		}
+
+		$this->end_controls_section();
+	}
+
+	/* =====================================================================
+	 * STYLE
+	 * ================================================================== */
+
+	/**
+	 * Style-controls (volledig via Elementor te stylen).
+	 */
+	private function register_style_controls() {
+		// Algemeen.
+		$this->start_controls_section(
+			'style_general',
+			array(
+				'label' => __( 'Algemeen', 'elementor-calendar-integration' ),
+				'tab'   => Controls_Manager::TAB_STYLE,
+			)
+		);
+
+		$this->add_responsive_control(
+			'max_width',
+			array(
+				'label'      => __( 'Maximale breedte', 'elementor-calendar-integration' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => array( 'px', '%' ),
+				'range'      => array( 'px' => array( 'min' => 280, 'max' => 1200 ) ),
+				'selectors'  => array( '{{WRAPPER}} .eci-booking' => 'max-width: {{SIZE}}{{UNIT}};' ),
+			)
+		);
+
+		$this->add_control(
+			'accent_color',
+			array(
+				'label'     => __( 'Accentkleur', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#2563eb',
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-accent: {{VALUE}};' ),
+			)
+		);
+
+		$this->add_control(
+			'accent_contrast',
+			array(
+				'label'     => __( 'Tekst op accent', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#ffffff',
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-accent-contrast: {{VALUE}};' ),
+			)
+		);
+
+		$this->add_control(
+			'text_color',
+			array(
+				'label'     => __( 'Tekstkleur', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#1f2937',
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-text: {{VALUE}};' ),
+			)
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			array(
+				'name'     => 'base_typography',
+				'selector' => '{{WRAPPER}} .eci-booking',
+			)
+		);
+
+		$this->add_group_control(
+			Group_Control_Background::get_type(),
+			array(
+				'name'     => 'container_background',
+				'types'    => array( 'classic', 'gradient' ),
+				'selector' => '{{WRAPPER}} .eci-booking',
+			)
+		);
+
+		$this->add_group_control(
+			Group_Control_Border::get_type(),
+			array(
+				'name'     => 'container_border',
+				'selector' => '{{WRAPPER}} .eci-booking',
+			)
+		);
+
+		$this->add_responsive_control(
+			'container_radius',
+			array(
+				'label'      => __( 'Afronding', 'elementor-calendar-integration' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => array( 'px' ),
+				'range'      => array( 'px' => array( 'min' => 0, 'max' => 48 ) ),
+				'selectors'  => array( '{{WRAPPER}} .eci-booking' => 'border-radius: {{SIZE}}{{UNIT}}; --eci-radius: {{SIZE}}{{UNIT}};' ),
+			)
+		);
+
+		$this->add_responsive_control(
+			'container_padding',
+			array(
+				'label'      => __( 'Binnenmarge', 'elementor-calendar-integration' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => array( 'px', 'em' ),
+				'selectors'  => array( '{{WRAPPER}} .eci-booking' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ),
+			)
+		);
+
+		$this->end_controls_section();
+
+		// Slots.
+		$this->start_controls_section(
+			'style_slots',
+			array(
+				'label' => __( 'Tijdslots', 'elementor-calendar-integration' ),
+				'tab'   => Controls_Manager::TAB_STYLE,
+			)
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			array(
+				'name'     => 'slot_typography',
+				'selector' => '{{WRAPPER}} .eci-slot',
+			)
+		);
+
+		$this->start_controls_tabs( 'slot_tabs' );
+
+		$this->start_controls_tab( 'slot_normal', array( 'label' => __( 'Normaal', 'elementor-calendar-integration' ) ) );
+		$this->add_control(
+			'slot_bg',
+			array(
+				'label'     => __( 'Achtergrond', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#f1f5f9',
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-slot-bg: {{VALUE}};' ),
+			)
+		);
+		$this->add_control(
+			'slot_color',
+			array(
+				'label'     => __( 'Tekst', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#1f2937',
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-slot-color: {{VALUE}};' ),
+			)
+		);
+		$this->end_controls_tab();
+
+		$this->start_controls_tab( 'slot_hover', array( 'label' => __( 'Hover', 'elementor-calendar-integration' ) ) );
+		$this->add_control(
+			'slot_hover_bg',
+			array(
+				'label'     => __( 'Achtergrond', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#e2e8f0',
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-slot-hover-bg: {{VALUE}};' ),
+			)
+		);
+		$this->end_controls_tab();
+
+		$this->start_controls_tab( 'slot_selected', array( 'label' => __( 'Geselecteerd', 'elementor-calendar-integration' ) ) );
+		$this->add_control(
+			'slot_selected_bg',
+			array(
+				'label'     => __( 'Achtergrond', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-slot-selected-bg: {{VALUE}};' ),
+			)
+		);
+		$this->add_control(
+			'slot_selected_color',
+			array(
+				'label'     => __( 'Tekst', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-slot-selected-color: {{VALUE}};' ),
+			)
+		);
+		$this->end_controls_tab();
+
+		$this->end_controls_tabs();
+
+		$this->add_responsive_control(
+			'slot_radius',
+			array(
+				'label'      => __( 'Afronding', 'elementor-calendar-integration' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => array( 'px' ),
+				'range'      => array( 'px' => array( 'min' => 0, 'max' => 40 ) ),
+				'selectors'  => array( '{{WRAPPER}} .eci-booking' => '--eci-slot-radius: {{SIZE}}{{UNIT}};' ),
+				'separator'  => 'before',
+			)
+		);
+
+		$this->end_controls_section();
+
+		// Velden.
+		$this->start_controls_section(
+			'style_fields',
+			array(
+				'label' => __( 'Velden', 'elementor-calendar-integration' ),
+				'tab'   => Controls_Manager::TAB_STYLE,
+			)
+		);
+
+		$this->add_control(
+			'field_bg',
+			array(
+				'label'     => __( 'Achtergrond veld', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#ffffff',
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-field-bg: {{VALUE}};' ),
+			)
+		);
+		$this->add_control(
+			'field_border',
+			array(
+				'label'     => __( 'Randkleur veld', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#cbd5e1',
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-field-border: {{VALUE}};' ),
+			)
+		);
+		$this->add_responsive_control(
+			'field_radius',
+			array(
+				'label'      => __( 'Afronding veld', 'elementor-calendar-integration' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => array( 'px' ),
+				'range'      => array( 'px' => array( 'min' => 0, 'max' => 40 ) ),
+				'selectors'  => array( '{{WRAPPER}} .eci-booking' => '--eci-field-radius: {{SIZE}}{{UNIT}};' ),
+			)
+		);
+
+		$this->end_controls_section();
+
+		// Knop.
+		$this->start_controls_section(
+			'style_button',
+			array(
+				'label' => __( 'Knop', 'elementor-calendar-integration' ),
+				'tab'   => Controls_Manager::TAB_STYLE,
+			)
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			array(
+				'name'     => 'button_typography',
+				'selector' => '{{WRAPPER}} .eci-btn--primary',
+			)
+		);
+
+		$this->add_control(
+			'button_bg',
+			array(
+				'label'     => __( 'Achtergrond', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-btn--primary' => 'background-color: {{VALUE}};' ),
+			)
+		);
+		$this->add_control(
+			'button_color',
+			array(
+				'label'     => __( 'Tekst', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-btn--primary' => 'color: {{VALUE}};' ),
+			)
+		);
+		$this->add_responsive_control(
+			'button_padding',
+			array(
+				'label'      => __( 'Binnenmarge', 'elementor-calendar-integration' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => array( 'px', 'em' ),
+				'selectors'  => array( '{{WRAPPER}} .eci-btn--primary' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ),
+			)
+		);
+		$this->add_responsive_control(
+			'button_radius',
+			array(
+				'label'      => __( 'Afronding', 'elementor-calendar-integration' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => array( 'px' ),
+				'range'      => array( 'px' => array( 'min' => 0, 'max' => 40 ) ),
+				'selectors'  => array( '{{WRAPPER}} .eci-btn--primary' => 'border-radius: {{SIZE}}{{UNIT}};' ),
+			)
+		);
+
+		$this->end_controls_section();
+	}
+
+	/* =====================================================================
+	 * RENDER
+	 * ================================================================== */
+
+	/**
+	 * Render de widget op de front-end.
+	 */
+	protected function render() {
+		$settings = $this->get_settings_for_display();
+
+		$account_id = isset( $settings['account_id'] ) ? $settings['account_id'] : '';
+		if ( '' === $account_id || ! Settings::account( $account_id ) ) {
+			if ( \Elementor\Plugin::$instance->editor->is_edit_mode() ) {
+				echo '<div class="eci-booking eci-booking--notice">' . esc_html__( 'Selecteer een gekoppelde agenda in de widget-instellingen.', 'elementor-calendar-integration' ) . '</div>';
+			}
+			return;
+		}
+
+		$config = array(
+			'duration'         => (int) $settings['duration'],
+			'step'             => (int) $settings['step'],
+			'buffer_before'    => (int) $settings['buffer_before'],
+			'buffer_after'     => (int) $settings['buffer_after'],
+			'min_notice_hours' => (int) $settings['min_notice_hours'],
+			'max_days_ahead'   => (int) $settings['max_days_ahead'],
+			'max_per_day'      => (int) $settings['max_per_day'],
+			'hours'            => $this->build_hours( $settings['working_hours'] ),
+		);
+
+		$fields = $this->build_fields( $settings['custom_fields'] );
+
+		$texts = array();
+		foreach ( $settings as $key => $value ) {
+			if ( 0 === strpos( $key, 'text_' ) ) {
+				$texts[ substr( $key, 5 ) ] = $value;
+			}
+		}
+		$texts['show_phone']    = ( 'yes' === $settings['show_phone'] );
+		$texts['require_phone'] = ( 'yes' === $settings['require_phone'] );
+
+		$data = array(
+			'account'  => $account_id,
+			'service'  => $settings['service_title'],
+			'duration' => (int) $settings['duration'],
+			'meet'     => ( 'yes' === $settings['add_meet'] ) ? 1 : 0,
+			'config'   => $config,
+			'fields'   => $fields,
+			'texts'    => $texts,
+		);
+
+		printf(
+			'<div class="eci-booking" data-eci="%s"></div>',
+			esc_attr( wp_json_encode( $data ) )
+		);
+	}
+
+	/**
+	 * Bouw de werktijden-map (dow => intervals) uit de repeater.
+	 *
+	 * @param array $rows Repeater-rijen.
+	 * @return array
+	 */
+	private function build_hours( $rows ) {
+		$hours = array();
+		if ( ! is_array( $rows ) ) {
+			return $hours;
+		}
+		foreach ( $rows as $row ) {
+			$day = isset( $row['day'] ) ? (int) $row['day'] : 0;
+			if ( $day < 1 || $day > 7 ) {
+				continue;
+			}
+			$start = isset( $row['start'] ) ? trim( $row['start'] ) : '';
+			$end   = isset( $row['end'] ) ? trim( $row['end'] ) : '';
+			if ( '' === $start || '' === $end ) {
+				continue;
+			}
+			$hours[ $day ][] = array( $start, $end );
+		}
+		return $hours;
+	}
+
+	/**
+	 * Bouw de velddefinities uit de repeater.
+	 *
+	 * @param array $rows Repeater-rijen.
+	 * @return array
+	 */
+	private function build_fields( $rows ) {
+		$fields = array();
+		if ( ! is_array( $rows ) ) {
+			return $fields;
+		}
+		$index = 0;
+		foreach ( $rows as $row ) {
+			$index++;
+			$label = isset( $row['label'] ) ? $row['label'] : '';
+			if ( '' === $label ) {
+				continue;
+			}
+			$options = array();
+			if ( isset( $row['type'] ) && 'select' === $row['type'] && ! empty( $row['options'] ) ) {
+				foreach ( preg_split( '/\r\n|\r|\n/', $row['options'] ) as $opt ) {
+					$opt = trim( $opt );
+					if ( '' !== $opt ) {
+						$options[] = $opt;
+					}
+				}
+			}
+			$fields[] = array(
+				'key'      => 'field_' . $index,
+				'label'    => $label,
+				'type'     => isset( $row['type'] ) ? $row['type'] : 'text',
+				'required' => ( isset( $row['required'] ) && 'yes' === $row['required'] ),
+				'options'  => $options,
+			);
+		}
+		return $fields;
+	}
+}
