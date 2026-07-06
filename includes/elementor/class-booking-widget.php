@@ -590,6 +590,32 @@ class Booking_Widget extends \Elementor\Widget_Base {
 			)
 		);
 
+		$this->add_control(
+			'show_labels',
+			array(
+				'label'        => __( 'Labels tonen', 'elementor-calendar-integration' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'label_on'     => __( 'Aan', 'elementor-calendar-integration' ),
+				'label_off'    => __( 'Uit', 'elementor-calendar-integration' ),
+				'return_value' => 'yes',
+				'default'      => 'yes',
+				'separator'    => 'before',
+				'description'  => __( 'Uit: alleen placeholders (zoals veel contactformulieren).', 'elementor-calendar-integration' ),
+			)
+		);
+
+		$this->add_control(
+			'show_required',
+			array(
+				'label'        => __( 'Verplicht-markering (*) tonen', 'elementor-calendar-integration' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'label_on'     => __( 'Aan', 'elementor-calendar-integration' ),
+				'label_off'    => __( 'Uit', 'elementor-calendar-integration' ),
+				'return_value' => 'yes',
+				'default'      => 'yes',
+			)
+		);
+
 		$this->end_controls_section();
 	}
 
@@ -1272,7 +1298,9 @@ class Booking_Widget extends \Elementor\Widget_Base {
 				$texts[ substr( $key, 5 ) ] = $value;
 			}
 		}
-		$texts['show_heading'] = ( 'yes' === $settings['show_heading'] );
+		$texts['show_heading']  = ( 'yes' === $settings['show_heading'] );
+		$texts['show_labels']   = ( 'yes' === $settings['show_labels'] );
+		$texts['show_required'] = ( 'yes' === $settings['show_required'] );
 
 		$redirect = '';
 		if ( ! empty( $settings['redirect_url']['url'] ) ) {
@@ -1307,11 +1335,138 @@ class Booking_Widget extends \Elementor\Widget_Base {
 			'email_sig'  => Email_Templates::sign( $email ),
 		);
 
+		$heading = ( ! empty( $texts['show_heading'] ) && isset( $texts['heading'] ) ) ? $texts['heading'] : '';
+		$intro   = ( ! empty( $texts['show_heading'] ) && isset( $texts['intro'] ) ) ? $texts['intro'] : '';
+
+		// In de Elementor-editor tonen we het volledige formulier (statisch),
+		// zodat elk onderdeel live te stylen is. Op de front-end vervangt de
+		// JavaScript dit door de interactieve flow.
+		$is_edit = \Elementor\Plugin::$instance->editor->is_edit_mode();
+		$inner   = $is_edit
+			? $this->preview_html( $fields, $texts, $settings['service_title'], $heading, $intro )
+			: $this->skeleton_html( $service = $settings['service_title'], $heading );
+
 		printf(
 			'<div class="eci-booking" data-eci="%s">%s</div>',
 			esc_attr( wp_json_encode( $data ) ),
-			$this->skeleton_html( $settings['service_title'], ( ! empty( $texts['show_heading'] ) && isset( $texts['heading'] ) ) ? $texts['heading'] : '' )
+			$inner // phpcs:ignore WordPress.Security.EscapeOutput -- opgebouwd met esc_* helpers hieronder.
 		);
+	}
+
+	/**
+	 * Volledige, statische formulier-preview voor de Elementor-editor.
+	 *
+	 * @param array  $fields  Velddefinities.
+	 * @param array  $texts   Teksten/opties.
+	 * @param string $service Dienstnaam.
+	 * @param string $heading Kop.
+	 * @param string $intro   Intro.
+	 * @return string
+	 */
+	private function preview_html( $fields, $texts, $service, $heading, $intro ) {
+		$show_labels   = ! empty( $texts['show_labels'] );
+		$show_required = ! empty( $texts['show_required'] );
+
+		$html = '<div class="eci-preview">';
+
+		if ( '' !== $heading || '' !== $intro ) {
+			$html .= '<div class="eci-header">';
+			if ( '' !== $heading ) {
+				$html .= '<h3 class="eci-title">' . esc_html( $heading ) . '</h3>';
+			}
+			if ( '' !== $intro ) {
+				$html .= '<p class="eci-intro">' . esc_html( $intro ) . '</p>';
+			}
+			$html .= '</div>';
+		}
+
+		$html .= '<div class="eci-form-layout">';
+
+		// Samenvatting (links).
+		$html .= '<div class="eci-form-aside"><div class="eci-summary">'
+			. '<span class="eci-summary__icon">🗓</span>'
+			. '<span class="eci-summary__text"><strong>' . esc_html( $service ) . '</strong>'
+			. '<span>' . esc_html__( 'gekozen datum & tijd', 'elementor-calendar-integration' ) . '</span></span>'
+			. '</div></div>';
+
+		// Formulier (rechts).
+		$html .= '<div class="eci-form">';
+		foreach ( $fields as $f ) {
+			$html .= $this->render_field_html( $f, $show_labels, $show_required );
+		}
+		$html .= '<div class="eci-form__msg" style="grid-column:span 12"></div>';
+		$html .= '<button type="button" class="eci-btn eci-btn--primary eci-btn--block" style="grid-column:span 12">'
+			. esc_html( isset( $texts['submit_label'] ) ? $texts['submit_label'] : __( 'Afspraak bevestigen', 'elementor-calendar-integration' ) )
+			. '</button>';
+		$html .= '</div>'; // .eci-form
+
+		$html .= '</div>'; // .eci-form-layout
+		$html .= '</div>'; // .eci-preview
+
+		return $html;
+	}
+
+	/**
+	 * Render één veld statisch (voor de editor-preview).
+	 *
+	 * @param array $f             Veld.
+	 * @param bool  $show_labels   Labels tonen.
+	 * @param bool  $show_required Verplicht-markering tonen.
+	 * @return string
+	 */
+	private function render_field_html( $f, $show_labels, $show_required ) {
+		$span    = $this->width_to_span( isset( $f['width'] ) ? $f['width'] : '100' );
+		$style   = 'grid-column:span ' . $span;
+		$req     = ( ! empty( $f['required'] ) && $show_required ) ? ' <span class="eci-req">*</span>' : '';
+		$label   = isset( $f['label'] ) ? $f['label'] : '';
+		$ph      = isset( $f['placeholder'] ) ? $f['placeholder'] : '';
+		$type    = isset( $f['type'] ) ? $f['type'] : 'text';
+
+		if ( 'checkbox' === $type ) {
+			return '<div class="eci-field eci-field--check" style="' . esc_attr( $style ) . '">'
+				. '<label class="eci-check"><input type="checkbox" disabled> <span>' . esc_html( $label ) . ( $req ? ' *' : '' ) . '</span></label>'
+				. '</div>';
+		}
+
+		$control = '';
+		if ( 'textarea' === $type ) {
+			$control = '<textarea class="eci-input" placeholder="' . esc_attr( $ph ) . '" disabled></textarea>';
+		} elseif ( 'select' === $type ) {
+			$control = '<select class="eci-input" disabled><option>' . esc_html( '' !== $ph ? $ph : '—' ) . '</option></select>';
+		} else {
+			$input_type = ( 'email' === $type ) ? 'email' : ( 'tel' === $type ? 'tel' : 'text' );
+			$control    = '<input type="' . esc_attr( $input_type ) . '" class="eci-input" placeholder="' . esc_attr( $ph ) . '" disabled>';
+		}
+
+		$out  = '<div class="eci-field" style="' . esc_attr( $style ) . '">';
+		if ( $show_labels ) {
+			$out .= '<label class="eci-field__label">' . esc_html( $label ) . $req . '</label>';
+		}
+		$out .= $control . '</div>';
+		return $out;
+	}
+
+	/**
+	 * Zet een breedte-percentage om naar een grid-span (12 kolommen).
+	 *
+	 * @param string $w Breedte.
+	 * @return int
+	 */
+	private function width_to_span( $w ) {
+		switch ( (string) $w ) {
+			case '75':
+				return 9;
+			case '66':
+				return 8;
+			case '50':
+				return 6;
+			case '33':
+				return 4;
+			case '25':
+				return 3;
+			default:
+				return 12;
+		}
 	}
 
 	/**

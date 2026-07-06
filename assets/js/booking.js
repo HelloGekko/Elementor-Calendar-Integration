@@ -559,10 +559,14 @@
 
 	// Render één veld (uniform: naam/e-mail/telefoon/tekst/tekstvak/keuzelijst/checkbox).
 	BookingWidget.prototype.renderField = function ( f ) {
+		var showLabels = this.texts.show_labels !== false;
+		var showReq = this.texts.show_required !== false;
+		var reqMark = ( f.required && showReq ) ? ' *' : '';
+
 		var wrap = el( 'div', 'eci-field' );
 		setSpan( wrap, f.width );
 		var lab = el( 'label', 'eci-field__label', f.label );
-		if ( f.required ) {
+		if ( reqMark ) {
 			lab.appendChild( el( 'span', 'eci-req', ' *' ) );
 		}
 		var control;
@@ -602,11 +606,13 @@
 		if ( 'checkbox' === f.type ) {
 			var row = el( 'label', 'eci-check' );
 			row.appendChild( control );
-			row.appendChild( el( 'span', '', f.label + ( f.required ? ' *' : '' ) ) );
+			row.appendChild( el( 'span', '', f.label + reqMark ) );
 			clear( wrap );
 			wrap.appendChild( row );
 		} else {
-			wrap.appendChild( lab );
+			if ( showLabels ) {
+				wrap.appendChild( lab );
+			}
 			wrap.appendChild( control );
 		}
 		return wrap;
@@ -878,8 +884,17 @@
 		}
 	}
 
+	function isElementorEditMode() {
+		return !! ( window.elementorFrontend && window.elementorFrontend.isEditMode && window.elementorFrontend.isEditMode() );
+	}
+
 	function initNode( node ) {
 		if ( node.dataset.eciInit ) {
+			return;
+		}
+		// In de Elementor-editor tonen we de statische server-preview (het
+		// volledige formulier) zodat alles live te stylen is; niet de live flow.
+		if ( isElementorEditMode() && node.hasAttribute( 'data-eci' ) ) {
 			return;
 		}
 		node.dataset.eciInit = '1';

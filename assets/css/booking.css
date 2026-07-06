@@ -418,6 +418,7 @@
 	padding: var(--eci-field-padding, 12px 14px) !important;
 	font: inherit;
 	color: var(--eci-field-text, var(--eci-text)) !important;
+	box-shadow: none !important; /* neutraliseer thema-schaduw zodat alle velden gelijk zijn */
 	transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -433,13 +434,13 @@
 
 .eci-booking .eci-input:focus {
 	outline: none;
-	border-color: var(--eci-accent);
-	box-shadow: 0 0 0 3px color-mix(in srgb, var(--eci-accent) 20%, transparent);
+	border-color: var(--eci-accent) !important;
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--eci-accent) 20%, transparent) !important;
 }
 
 .eci-booking .eci-input.has-error {
-	border-color: #dc2626;
-	box-shadow: 0 0 0 3px color-mix(in srgb, #dc2626 15%, transparent);
+	border-color: #dc2626 !important;
+	box-shadow: 0 0 0 3px color-mix(in srgb, #dc2626 15%, transparent) !important;
 }
 
 .eci-check {
@@ -536,6 +537,7 @@
 	font: inherit;
 	font-weight: 600;
 	text-decoration: none;
+	box-shadow: none !important; /* consistente knop, geen thema-schaduw */
 	transition: opacity 0.15s ease, background 0.15s ease;
 }
 
@@ -638,6 +640,19 @@
 .eci-booking--notice {
 	color: var(--eci-muted);
 	font-style: italic;
+}
+
+/* ---- Editor-preview: statisch formulier, velden normaal tonen ---- */
+.eci-preview .eci-input:disabled,
+.eci-preview .eci-btn,
+.eci-preview .eci-check input:disabled {
+	opacity: 1 !important;
+	cursor: default;
+	-webkit-text-fill-color: currentColor;
+}
+
+.eci-preview {
+	pointer-events: none;
 }
 
 /* ---- Editor-preview (server-side skelet) ---- */
