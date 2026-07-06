@@ -16,6 +16,7 @@ use Elementor\Group_Control_Border;
 use Elementor\Group_Control_Background;
 use Elementor\Repeater;
 use HelloGekko\ECI\Email_Templates;
+use HelloGekko\ECI\Signer;
 use HelloGekko\ECI\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -76,6 +77,7 @@ class Booking_Widget extends \Elementor\Widget_Base {
 	 */
 	protected function register_controls() {
 		$this->register_content_controls();
+		$this->register_types_controls();
 		$this->register_field_controls();
 		$this->register_email_controls();
 		$this->register_text_controls();
@@ -307,6 +309,97 @@ class Booking_Widget extends \Elementor\Widget_Base {
 				),
 				'title_field' => '{{{ day }}} · {{{ start }}}-{{{ end }}}',
 				'description' => __( 'Voeg meerdere rijen voor dezelfde dag toe voor bijvoorbeeld een pauze (ochtend en middag apart).', 'elementor-calendar-integration' ),
+			)
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Content: afspraaktypen (online / fysiek / telefonisch).
+	 */
+	private function register_types_controls() {
+		$this->start_controls_section(
+			'section_types',
+			array(
+				'label' => __( 'Afspraaktype', 'elementor-calendar-integration' ),
+				'tab'   => Controls_Manager::TAB_CONTENT,
+			)
+		);
+
+		$this->add_control(
+			'types_note',
+			array(
+				'type' => Controls_Manager::RAW_HTML,
+				'raw'  => __( 'Laat dit leeg voor één standaardtype. Voeg types toe om de bezoeker te laten kiezen tussen bijvoorbeeld online, op locatie of telefonisch. Bij "op locatie" kun je een adres tonen of het adres aan de bezoeker vragen; er wordt dan géén Meet/Teams-link aangemaakt.', 'elementor-calendar-integration' ),
+			)
+		);
+
+		$type_repeater = new Repeater();
+		$type_repeater->add_control(
+			'label',
+			array(
+				'label'   => __( 'Naam', 'elementor-calendar-integration' ),
+				'type'    => Controls_Manager::TEXT,
+				'default' => __( 'Online', 'elementor-calendar-integration' ),
+			)
+		);
+		$type_repeater->add_control(
+			'mode',
+			array(
+				'label'   => __( 'Soort', 'elementor-calendar-integration' ),
+				'type'    => Controls_Manager::SELECT,
+				'options' => array(
+					'online'    => __( 'Online (met Meet/Teams-link)', 'elementor-calendar-integration' ),
+					'in_person' => __( 'Op locatie (fysiek)', 'elementor-calendar-integration' ),
+					'phone'     => __( 'Telefonisch', 'elementor-calendar-integration' ),
+				),
+				'default' => 'online',
+			)
+		);
+		$type_repeater->add_control(
+			'ask_address',
+			array(
+				'label'        => __( 'Adres aan bezoeker vragen', 'elementor-calendar-integration' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'return_value' => 'yes',
+				'default'      => '',
+				'description'  => __( 'Aan: de bezoeker vult zijn adres in (bv. voor een bezoek aan huis). Uit: gebruik het vaste adres hieronder.', 'elementor-calendar-integration' ),
+				'condition'    => array( 'mode' => 'in_person' ),
+			)
+		);
+		$type_repeater->add_control(
+			'address',
+			array(
+				'label'       => __( 'Vast adres / locatie', 'elementor-calendar-integration' ),
+				'type'        => Controls_Manager::TEXTAREA,
+				'default'     => '',
+				'placeholder' => __( 'Bv. Kantoor, Voorbeeldstraat 1, Amsterdam', 'elementor-calendar-integration' ),
+				'condition'   => array(
+					'mode'        => 'in_person',
+					'ask_address' => '',
+				),
+			)
+		);
+
+		$this->add_control(
+			'appointment_types',
+			array(
+				'label'       => __( 'Afspraaktypen', 'elementor-calendar-integration' ),
+				'type'        => Controls_Manager::REPEATER,
+				'fields'      => $type_repeater->get_controls(),
+				'default'     => array(),
+				'title_field' => '{{{ label }}}',
+			)
+		);
+
+		$this->add_control(
+			'types_label',
+			array(
+				'label'     => __( 'Label boven de keuze', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => __( 'Kies het type afspraak', 'elementor-calendar-integration' ),
+				'separator' => 'before',
 			)
 		);
 
@@ -911,17 +1004,22 @@ class Booking_Widget extends \Elementor\Widget_Base {
 			'organizer_body'    => (string) $settings['organizer_body'],
 		);
 
+		$types = $this->build_types( $settings['appointment_types'] );
+
 		$data = array(
-			'account'   => $account_id,
-			'service'   => $settings['service_title'],
-			'duration'  => (int) $settings['duration'],
-			'meet'      => ( 'yes' === $settings['add_meet'] ) ? 1 : 0,
-			'redirect'  => $redirect,
-			'config'    => $config,
-			'fields'    => $fields,
-			'texts'     => $texts,
-			'email'     => $email,
-			'email_sig' => Email_Templates::sign( $email ),
+			'account'    => $account_id,
+			'service'    => $settings['service_title'],
+			'duration'   => (int) $settings['duration'],
+			'meet'       => ( 'yes' === $settings['add_meet'] ) ? 1 : 0,
+			'redirect'   => $redirect,
+			'config'     => $config,
+			'fields'     => $fields,
+			'texts'      => $texts,
+			'types'      => $types,
+			'types_sig'  => Signer::sign( $types ),
+			'types_label' => (string) $settings['types_label'],
+			'email'      => $email,
+			'email_sig'  => Email_Templates::sign( $email ),
 		);
 
 		printf(
@@ -985,6 +1083,39 @@ class Booking_Widget extends \Elementor\Widget_Base {
 			$hours[ $day ][] = array( $start, $end );
 		}
 		return $hours;
+	}
+
+	/**
+	 * Bouw de afspraaktypen uit de repeater.
+	 *
+	 * @param array $rows Repeater-rijen.
+	 * @return array
+	 */
+	private function build_types( $rows ) {
+		$types = array();
+		if ( ! is_array( $rows ) ) {
+			return $types;
+		}
+		$index = 0;
+		foreach ( $rows as $row ) {
+			$label = isset( $row['label'] ) ? $row['label'] : '';
+			if ( '' === $label ) {
+				continue;
+			}
+			$mode = isset( $row['mode'] ) ? $row['mode'] : 'online';
+			if ( ! in_array( $mode, array( 'online', 'in_person', 'phone' ), true ) ) {
+				$mode = 'online';
+			}
+			$types[] = array(
+				'key'         => 't' . $index,
+				'label'       => $label,
+				'mode'        => $mode,
+				'ask_address' => ( isset( $row['ask_address'] ) && 'yes' === $row['ask_address'] ),
+				'address'     => isset( $row['address'] ) ? (string) $row['address'] : '',
+			);
+			$index++;
+		}
+		return $types;
 	}
 
 	/**

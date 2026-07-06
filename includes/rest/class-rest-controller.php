@@ -15,6 +15,7 @@ namespace HelloGekko\ECI\Rest;
 use HelloGekko\ECI\Availability;
 use HelloGekko\ECI\Booking_Service;
 use HelloGekko\ECI\Email_Templates;
+use HelloGekko\ECI\Signer;
 use HelloGekko\ECI\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -164,6 +165,22 @@ class Rest_Controller {
 			}
 		}
 
+		// Afspraaktype (online/fysiek/telefonisch) bepaalt add_meet + locatie.
+		$appointment = $this->resolve_appointment( $request );
+		if ( null !== $appointment ) {
+			$add_meet = $appointment['add_meet'];
+			$location = $appointment['location'];
+			foreach ( $appointment['fields'] as $k => $v ) {
+				$stored[ $k ] = $v;
+			}
+		} else {
+			$add_meet = (bool) $request->get_param( 'add_meet' );
+			$location = '';
+		}
+		if ( '' !== $location ) {
+			$stored['Locatie'] = $location;
+		}
+
 		// Bewaar de beschikbaarheids-config zodat verzetten later dezelfde regels gebruikt.
 		$stored['_config'] = $this->sanitize_config( (array) $request->get_param( 'config' ) );
 
@@ -172,7 +189,8 @@ class Rest_Controller {
 			'start'          => sanitize_text_field( (string) $request->get_param( 'start' ) ),
 			'duration'       => (int) $request->get_param( 'duration' ),
 			'service_title'  => sanitize_text_field( (string) $request->get_param( 'service_title' ) ),
-			'add_meet'       => (bool) $request->get_param( 'add_meet' ),
+			'add_meet'       => $add_meet,
+			'location'       => $location,
 			'customer_name'  => $name,
 			'customer_email' => $email,
 			'customer_phone' => $phone,
@@ -243,6 +261,82 @@ class Rest_Controller {
 	/* ---------------------------------------------------------------------
 	 * Helpers
 	 * ------------------------------------------------------------------- */
+
+	/**
+	 * Bepaal (op basis van het geverifieerde afspraaktype) of er een online
+	 * link komt en wat de locatie is.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return array|null array( add_meet, location, fields ) of null.
+	 */
+	private function resolve_appointment( \WP_REST_Request $request ) {
+		$types = $request->get_param( 'types' );
+		$sig   = $request->get_param( 'types_sig' );
+		$key   = sanitize_text_field( (string) $request->get_param( 'type_key' ) );
+
+		if ( ! is_array( $types ) || empty( $types ) ) {
+			return null;
+		}
+		if ( ! Signer::verify( $types, $sig ) ) {
+			return null;
+		}
+
+		$chosen = null;
+		foreach ( $types as $t ) {
+			if ( isset( $t['key'] ) && $t['key'] === $key ) {
+				$chosen = $t;
+				break;
+			}
+		}
+		if ( ! $chosen ) {
+			$chosen = $types[0];
+		}
+
+		$mode   = isset( $chosen['mode'] ) ? $chosen['mode'] : 'online';
+		$label  = isset( $chosen['label'] ) ? sanitize_text_field( $chosen['label'] ) : '';
+		$fields = array();
+		if ( '' !== $label ) {
+			$fields['Type'] = $label;
+		}
+
+		$add_meet = false;
+		$location = '';
+
+		if ( 'online' === $mode ) {
+			$add_meet = true;
+			$location = __( 'Online', 'elementor-calendar-integration' );
+		} elseif ( 'phone' === $mode ) {
+			$location = __( 'Telefonisch', 'elementor-calendar-integration' );
+		} else { // in_person.
+			if ( ! empty( $chosen['ask_address'] ) ) {
+				$addr   = (array) $request->get_param( 'address' );
+				$street = isset( $addr['street'] ) ? sanitize_text_field( $addr['street'] ) : '';
+				$zip    = isset( $addr['zip'] ) ? sanitize_text_field( $addr['zip'] ) : '';
+				$city   = isset( $addr['city'] ) ? sanitize_text_field( $addr['city'] ) : '';
+
+				$parts    = array_filter( array( $street, trim( $zip . ' ' . $city ) ) );
+				$location = implode( ', ', $parts );
+
+				if ( '' !== $street ) {
+					$fields['Adres'] = $street;
+				}
+				if ( '' !== $zip ) {
+					$fields['Postcode'] = $zip;
+				}
+				if ( '' !== $city ) {
+					$fields['Plaats'] = $city;
+				}
+			} else {
+				$location = isset( $chosen['address'] ) ? sanitize_text_field( $chosen['address'] ) : '';
+			}
+		}
+
+		return array(
+			'add_meet' => $add_meet,
+			'location' => $location,
+			'fields'   => $fields,
+		);
+	}
 
 	/**
 	 * Verifieer en normaliseer de (ondertekende) e-mailconfig uit de widget.

@@ -32,6 +32,7 @@ class Email_Templates {
 			'{{date}}'         => __( 'Alleen de datum', 'elementor-calendar-integration' ),
 			'{{time}}'         => __( 'Alleen de starttijd', 'elementor-calendar-integration' ),
 			'{{duration}}'     => __( 'Duur in minuten', 'elementor-calendar-integration' ),
+			'{{location}}'     => __( 'Locatie/type van de afspraak (Online, adres, Telefonisch)', 'elementor-calendar-integration' ),
 			'{{meeting_url}}'  => __( 'URL van de online vergaderlink', 'elementor-calendar-integration' ),
 			'{{manage_url}}'   => __( 'Link om te annuleren/verzetten', 'elementor-calendar-integration' ),
 			'{{meeting_block}}' => __( 'Volledige "Online deelnemen"-regel (alleen als er een link is)', 'elementor-calendar-integration' ),
@@ -119,6 +120,7 @@ class Email_Templates {
 			'{{date}}'          => esc_html( Formatter::human_date( $start ) ),
 			'{{time}}'          => esc_html( $start->format( 'H:i' ) ),
 			'{{duration}}'      => (int) $booking['duration_min'],
+			'{{location}}'      => esc_html( isset( $booking['fields']['Locatie'] ) ? $booking['fields']['Locatie'] : '' ),
 			'{{meeting_url}}'   => esc_url( $meeting_url ),
 			'{{manage_url}}'    => esc_url( $manage_url ),
 			'{{meeting_block}}' => $meeting_block,
@@ -195,44 +197,8 @@ class Email_Templates {
 	}
 
 	/* ---------------------------------------------------------------------
-	 * Ondertekening
+	 * Ondertekening (via de generieke Signer)
 	 * ------------------------------------------------------------------- */
-
-	/**
-	 * Geheime sleutel voor ondertekening.
-	 *
-	 * @return string
-	 */
-	private static function secret() {
-		$salt = defined( 'AUTH_SALT' ) ? AUTH_SALT : 'eci-fallback';
-		return hash( 'sha256', 'eci-email|' . $salt . '|' . Encryption::ensure_key() );
-	}
-
-	/**
-	 * Canonieke JSON (sleutels gesorteerd) zodat de handtekening
-	 * onafhankelijk is van de volgorde.
-	 *
-	 * @param array $config Config.
-	 * @return string
-	 */
-	private static function canonical( array $config ) {
-		self::ksort_recursive( $config );
-		return wp_json_encode( $config );
-	}
-
-	/**
-	 * Recursief sorteren op sleutel.
-	 *
-	 * @param array $arr Array (by reference).
-	 */
-	private static function ksort_recursive( array &$arr ) {
-		ksort( $arr );
-		foreach ( $arr as &$value ) {
-			if ( is_array( $value ) ) {
-				self::ksort_recursive( $value );
-			}
-		}
-	}
 
 	/**
 	 * Onderteken een e-mailconfig.
@@ -241,7 +207,7 @@ class Email_Templates {
 	 * @return string
 	 */
 	public static function sign( array $config ) {
-		return hash_hmac( 'sha256', self::canonical( $config ), self::secret() );
+		return Signer::sign( $config );
 	}
 
 	/**
@@ -252,9 +218,6 @@ class Email_Templates {
 	 * @return bool
 	 */
 	public static function verify( array $config, $signature ) {
-		if ( ! is_string( $signature ) || '' === $signature ) {
-			return false;
-		}
-		return hash_equals( self::sign( $config ), $signature );
+		return Signer::verify( $config, $signature );
 	}
 }

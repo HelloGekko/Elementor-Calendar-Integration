@@ -75,7 +75,7 @@ class Booking_Service {
 			'end'            => $end,
 			'attendee_name'  => $request['customer_name'],
 			'attendee_email' => $request['customer_email'],
-			'location'       => '',
+			'location'       => isset( $request['location'] ) ? (string) $request['location'] : '',
 			'add_meet'       => ! empty( $request['add_meet'] ),
 		);
 

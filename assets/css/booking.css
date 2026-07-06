@@ -418,6 +418,59 @@
 	color: #b91c1c;
 }
 
+/* ---- Afspraaktype-keuze ---- */
+.eci-types {
+	display: grid;
+	gap: 10px;
+}
+
+.eci-booking .eci-type {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 2px;
+	width: 100% !important;
+	text-align: left;
+	padding: 14px 16px !important;
+	background: var(--eci-slot-bg) !important;
+	border: 1px solid var(--eci-field-border) !important;
+	border-radius: var(--eci-field-radius) !important;
+	color: var(--eci-text) !important;
+	font-weight: 400 !important;
+	transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.eci-booking .eci-type:hover {
+	border-color: var(--eci-accent) !important;
+	background: var(--eci-slot-hover-bg) !important;
+}
+
+.eci-type__label {
+	font-weight: 600;
+}
+
+.eci-type__sub {
+	font-size: 0.85em;
+	color: var(--eci-muted);
+}
+
+/* Adresrij (postcode + plaats naast elkaar) */
+.eci-field-row {
+	display: flex;
+	gap: 12px;
+}
+
+.eci-field-row > .eci-field {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+@media (max-width: 400px) {
+	.eci-field-row {
+		flex-direction: column;
+	}
+}
+
 /* Honeypot */
 .eci-hp {
 	position: absolute !important;

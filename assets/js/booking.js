@@ -257,12 +257,62 @@
 
 		this.stage = el( 'div', 'eci-stage' );
 		this.root.appendChild( this.stage );
-		this.showSlots();
+		this.start();
+	};
+
+	BookingWidget.prototype.start = function () {
+		var types = this.data.types || [];
+		if ( types.length > 1 ) {
+			this.showTypes();
+		} else {
+			this.appt = types.length === 1 ? types[ 0 ] : null;
+			this.showSlots();
+		}
+	};
+
+	BookingWidget.prototype.meetEnabled = function () {
+		if ( this.appt ) {
+			return 'online' === this.appt.mode;
+		}
+		return !! this.data.meet;
+	};
+
+	BookingWidget.prototype.showTypes = function () {
+		var self = this;
+		clear( this.stage );
+		this.stage.appendChild( el( 'p', 'eci-label', this.data.types_label || 'Kies het type afspraak' ) );
+
+		var list = el( 'div', 'eci-types' );
+		( this.data.types || [] ).forEach( function ( t ) {
+			var btn = el( 'button', 'eci-type' );
+			btn.type = 'button';
+			btn.appendChild( el( 'span', 'eci-type__label', t.label ) );
+			var sub = 'online' === t.mode ? 'Online' : ( 'phone' === t.mode ? 'Telefonisch' : 'Op locatie' );
+			btn.appendChild( el( 'span', 'eci-type__sub', sub ) );
+			btn.addEventListener( 'click', function () {
+				self.appt = t;
+				self.showSlots();
+			} );
+			list.appendChild( btn );
+		} );
+		this.stage.appendChild( list );
 	};
 
 	BookingWidget.prototype.showSlots = function () {
 		var self = this;
 		clear( this.stage );
+
+		if ( ( this.data.types || [] ).length > 1 ) {
+			var back = el( 'button', 'eci-back' );
+			back.type = 'button';
+			back.appendChild( el( 'span', 'eci-back__icon', '‹' ) );
+			back.appendChild( el( 'span', '', ' ' + this.t( 'back_label', 'Terug' ) ) );
+			back.addEventListener( 'click', function () {
+				self.showTypes();
+			} );
+			this.stage.appendChild( back );
+		}
+
 		this.stage.appendChild( el( 'p', 'eci-label', this.t( 'step_date_label', 'Kies een dag' ) ) );
 
 		var loading = el( 'div', 'eci-loading' );
@@ -321,6 +371,15 @@
 			form.appendChild( self.customField( f ) );
 		} );
 
+		// Adresvelden bij "op locatie" met adres-aanvraag.
+		if ( this.appt && 'in_person' === this.appt.mode && this.appt.ask_address ) {
+			form.appendChild( this.addrField( 'street', this.t( 'addr_street_label', 'Straat en huisnummer' ), true ) );
+			var row = el( 'div', 'eci-field-row' );
+			row.appendChild( this.addrField( 'zip', this.t( 'addr_zip_label', 'Postcode' ), true ) );
+			row.appendChild( this.addrField( 'city', this.t( 'addr_city_label', 'Plaats' ), true ) );
+			form.appendChild( row );
+		}
+
 		var hp = el( 'input' );
 		hp.type = 'text';
 		hp.name = 'website';
@@ -349,7 +408,11 @@
 		var box = el( 'div', 'eci-summary' );
 		box.appendChild( el( 'span', 'eci-summary__icon', '🗓' ) );
 		var txt = el( 'span', 'eci-summary__text' );
-		txt.appendChild( el( 'strong', '', this.data.service ) );
+		var title = this.data.service;
+		if ( this.appt ) {
+			title += ' · ' + this.appt.label;
+		}
+		txt.appendChild( el( 'strong', '', title ) );
 		txt.appendChild( el( 'span', '', this.selected.dayLabel + ' · ' + this.selected.timeLabel ) );
 		box.appendChild( txt );
 		return box;
@@ -366,6 +429,23 @@
 		input.type = type;
 		input.name = name;
 		input.dataset.eciField = name;
+		if ( required ) {
+			input.dataset.required = '1';
+		}
+		wrap.appendChild( input );
+		return wrap;
+	};
+
+	BookingWidget.prototype.addrField = function ( key, label, required ) {
+		var wrap = el( 'div', 'eci-field' );
+		var lab = el( 'label', 'eci-field__label', label );
+		if ( required ) {
+			lab.appendChild( el( 'span', 'eci-req', ' *' ) );
+		}
+		wrap.appendChild( lab );
+		var input = el( 'input', 'eci-input' );
+		input.type = 'text';
+		input.dataset.eciAddr = key;
 		if ( required ) {
 			input.dataset.required = '1';
 		}
@@ -446,7 +526,18 @@
 			}
 		} );
 
-		return { core: core, fields: fields, valid: valid };
+		var address = {};
+		form.querySelectorAll( '[data-eci-addr]' ).forEach( function ( input ) {
+			var val = input.value.trim();
+			address[ input.dataset.eciAddr ] = val;
+			var ok = ! ( input.dataset.required && '' === val );
+			toggleError( input, ok );
+			if ( ! ok ) {
+				valid = false;
+			}
+		} );
+
+		return { core: core, fields: fields, address: address, valid: valid };
 	};
 
 	BookingWidget.prototype.submit = function ( form, submit, msg, hp ) {
@@ -470,13 +561,17 @@
 			start: this.selected.start,
 			duration: this.data.duration,
 			service_title: this.data.service,
-			add_meet: !! this.data.meet,
+			add_meet: this.meetEnabled(),
 			name: collected.core.name || '',
 			email: collected.core.email || '',
 			phone: collected.core.phone || '',
 			fields: collected.fields,
 			field_config: this.data.fields || [],
 			config: this.data.config,
+			types: this.data.types || [],
+			types_sig: this.data.types_sig || '',
+			type_key: this.appt ? this.appt.key : '',
+			address: collected.address || {},
 			email: this.data.email,
 			email_sig: this.data.email_sig,
 			website: hp.value,
