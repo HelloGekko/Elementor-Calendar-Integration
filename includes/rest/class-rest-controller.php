@@ -122,21 +122,17 @@ class Rest_Controller {
 
 		$account_id = sanitize_text_field( (string) $request->get_param( 'account_id' ) );
 
-		$name  = sanitize_text_field( (string) $request->get_param( 'name' ) );
-		$email = sanitize_email( (string) $request->get_param( 'email' ) );
-		$phone = sanitize_text_field( (string) $request->get_param( 'phone' ) );
-
-		if ( '' === $name ) {
-			return $this->error_response( __( 'Vul je naam in.', 'elementor-calendar-integration' ) );
-		}
-		if ( ! is_email( $email ) ) {
-			return $this->error_response( __( 'Vul een geldig e-mailadres in.', 'elementor-calendar-integration' ) );
-		}
-
-		// Extra velden valideren op basis van de meegestuurde velddefinities.
+		// Uniforme velden verwerken: name/email/tel worden naar de kernvelden
+		// gemapt, de rest wordt als extra veld opgeslagen.
 		$field_config = (array) $request->get_param( 'field_config' );
 		$submitted    = (array) $request->get_param( 'fields' );
 		$stored       = array();
+		$name         = '';
+		$email        = '';
+		$phone        = '';
+		$name_set     = false;
+		$email_set    = false;
+		$phone_set    = false;
 
 		foreach ( $field_config as $field ) {
 			if ( empty( $field['key'] ) ) {
@@ -160,9 +156,25 @@ class Rest_Controller {
 				);
 			}
 
-			if ( '' !== $value && array() !== $value ) {
+			if ( 'name' === $type && ! $name_set ) {
+				$name     = $value;
+				$name_set = true;
+			} elseif ( 'email' === $type && ! $email_set ) {
+				$email     = sanitize_email( $value );
+				$email_set = true;
+			} elseif ( 'tel' === $type && ! $phone_set ) {
+				$phone     = $value;
+				$phone_set = true;
+			} elseif ( '' !== $value && array() !== $value ) {
 				$stored[ $label ] = $value;
 			}
+		}
+
+		if ( '' === $name ) {
+			return $this->error_response( __( 'Vul je naam in.', 'elementor-calendar-integration' ) );
+		}
+		if ( ! is_email( $email ) ) {
+			return $this->error_response( __( 'Vul een geldig e-mailadres in.', 'elementor-calendar-integration' ) );
 		}
 
 		// Afspraaktype (online/fysiek/telefonisch) bepaalt add_meet + locatie.

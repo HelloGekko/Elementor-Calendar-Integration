@@ -501,18 +501,11 @@
 		aside.appendChild( this.summaryBox() );
 		layout.appendChild( aside );
 
-		var widths = this.data.widths || {};
-
 		var form = el( 'form', 'eci-form' );
 		form.noValidate = true;
 
-		form.appendChild( this.field( 'name', this.t( 'name_label', 'Naam' ), 'text', true, widths.name ) );
-		form.appendChild( this.field( 'email', this.t( 'email_label', 'E-mailadres' ), 'email', true, widths.email ) );
-		if ( this.texts.show_phone ) {
-			form.appendChild( this.field( 'phone', this.t( 'phone_label', 'Telefoon' ), 'tel', !! this.texts.require_phone, widths.phone ) );
-		}
 		( this.data.fields || [] ).forEach( function ( f ) {
-			form.appendChild( self.customField( f ) );
+			form.appendChild( self.renderField( f ) );
 		} );
 
 		// Adresvelden bij "op locatie" met adres-aanvraag.
@@ -564,22 +557,58 @@
 		return box;
 	};
 
-	BookingWidget.prototype.field = function ( name, label, type, required, width ) {
+	// Render één veld (uniform: naam/e-mail/telefoon/tekst/tekstvak/keuzelijst/checkbox).
+	BookingWidget.prototype.renderField = function ( f ) {
 		var wrap = el( 'div', 'eci-field' );
-		setSpan( wrap, width );
-		var lab = el( 'label', 'eci-field__label', label );
-		if ( required ) {
+		setSpan( wrap, f.width );
+		var lab = el( 'label', 'eci-field__label', f.label );
+		if ( f.required ) {
 			lab.appendChild( el( 'span', 'eci-req', ' *' ) );
 		}
-		wrap.appendChild( lab );
-		var input = el( 'input', 'eci-input' );
-		input.type = type;
-		input.name = name;
-		input.dataset.eciField = name;
-		if ( required ) {
-			input.dataset.required = '1';
+		var control;
+
+		if ( 'textarea' === f.type ) {
+			control = el( 'textarea', 'eci-input' );
+			if ( f.placeholder ) {
+				control.placeholder = f.placeholder;
+			}
+		} else if ( 'select' === f.type ) {
+			control = el( 'select', 'eci-input' );
+			control.appendChild( el( 'option', '', f.placeholder || '—' ) );
+			( f.options || [] ).forEach( function ( opt ) {
+				var o = el( 'option', '', opt );
+				o.value = opt;
+				control.appendChild( o );
+			} );
+		} else if ( 'checkbox' === f.type ) {
+			wrap.className = 'eci-field eci-field--check';
+			control = el( 'input' );
+			control.type = 'checkbox';
+			control.value = '1';
+		} else {
+			control = el( 'input', 'eci-input' );
+			control.type = ( 'email' === f.type ) ? 'email' : ( 'tel' === f.type ? 'tel' : 'text' );
+			if ( f.placeholder ) {
+				control.placeholder = f.placeholder;
+			}
 		}
-		wrap.appendChild( input );
+
+		control.dataset.eciKey = f.key;
+		control.dataset.eciType = f.type;
+		if ( f.required ) {
+			control.dataset.required = '1';
+		}
+
+		if ( 'checkbox' === f.type ) {
+			var row = el( 'label', 'eci-check' );
+			row.appendChild( control );
+			row.appendChild( el( 'span', '', f.label + ( f.required ? ' *' : '' ) ) );
+			clear( wrap );
+			wrap.appendChild( row );
+		} else {
+			wrap.appendChild( lab );
+			wrap.appendChild( control );
+		}
 		return wrap;
 	};
 
@@ -601,75 +630,17 @@
 		return wrap;
 	};
 
-	BookingWidget.prototype.customField = function ( f ) {
-		var wrap = el( 'div', 'eci-field' );
-		setSpan( wrap, f.width );
-		var lab = el( 'label', 'eci-field__label', f.label );
-		if ( f.required ) {
-			lab.appendChild( el( 'span', 'eci-req', ' *' ) );
-		}
-		var control;
-
-		if ( 'textarea' === f.type ) {
-			control = el( 'textarea', 'eci-input' );
-		} else if ( 'select' === f.type ) {
-			control = el( 'select', 'eci-input' );
-			control.appendChild( el( 'option', '', '—' ) );
-			( f.options || [] ).forEach( function ( opt ) {
-				var o = el( 'option', '', opt );
-				o.value = opt;
-				control.appendChild( o );
-			} );
-		} else if ( 'checkbox' === f.type ) {
-			wrap.className = 'eci-field eci-field--check';
-			control = el( 'input' );
-			control.type = 'checkbox';
-			control.value = '1';
-		} else {
-			control = el( 'input', 'eci-input' );
-			control.type = ( 'email' === f.type || 'tel' === f.type ) ? f.type : 'text';
-		}
-
-		control.dataset.eciCustom = f.key;
-		if ( f.required ) {
-			control.dataset.required = '1';
-		}
-
-		if ( 'checkbox' === f.type ) {
-			var row = el( 'label', 'eci-check' );
-			row.appendChild( control );
-			row.appendChild( el( 'span', '', f.label + ( f.required ? ' *' : '' ) ) );
-			clear( wrap );
-			wrap.appendChild( row );
-		} else {
-			wrap.appendChild( lab );
-			wrap.appendChild( control );
-		}
-		return wrap;
-	};
-
 	BookingWidget.prototype.collect = function ( form ) {
-		var core = {};
 		var fields = {};
 		var valid = true;
 
-		form.querySelectorAll( '[data-eci-field]' ).forEach( function ( input ) {
-			var val = input.value.trim();
-			core[ input.dataset.eciField ] = val;
+		form.querySelectorAll( '[data-eci-key]' ).forEach( function ( input ) {
+			var val = ( 'checkbox' === input.type ) ? ( input.checked ? '1' : '' ) : input.value.trim();
+			fields[ input.dataset.eciKey ] = val;
 			var ok = ! ( input.dataset.required && '' === val );
-			if ( 'email' === input.type && '' !== val ) {
+			if ( 'email' === input.dataset.eciType && '' !== val ) {
 				ok = ok && /.+@.+\..+/.test( val );
 			}
-			toggleError( input, ok );
-			if ( ! ok ) {
-				valid = false;
-			}
-		} );
-
-		form.querySelectorAll( '[data-eci-custom]' ).forEach( function ( input ) {
-			var val = ( 'checkbox' === input.type ) ? ( input.checked ? '1' : '' ) : input.value.trim();
-			fields[ input.dataset.eciCustom ] = val;
-			var ok = ! ( input.dataset.required && '' === val );
 			toggleError( input, ok );
 			if ( ! ok ) {
 				valid = false;
@@ -687,7 +658,7 @@
 			}
 		} );
 
-		return { core: core, fields: fields, address: address, valid: valid };
+		return { fields: fields, address: address, valid: valid };
 	};
 
 	BookingWidget.prototype.submit = function ( form, submit, msg, hp ) {
@@ -712,9 +683,6 @@
 			duration: this.data.duration,
 			service_title: this.data.service,
 			add_meet: this.meetEnabled(),
-			name: collected.core.name || '',
-			email: collected.core.email || '',
-			phone: collected.core.phone || '',
 			fields: collected.fields,
 			field_config: this.data.fields || [],
 			config: this.data.config,

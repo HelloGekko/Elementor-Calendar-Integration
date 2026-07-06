@@ -375,7 +375,8 @@
 .eci-form {
 	display: grid;
 	grid-template-columns: repeat(12, 1fr);
-	gap: 16px;
+	column-gap: var(--eci-fields-col-gap, 16px);
+	row-gap: var(--eci-fields-row-gap, 16px);
 	align-content: start;
 }
 
@@ -387,7 +388,7 @@
 .eci-field {
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
+	gap: var(--eci-field-label-gap, 6px);
 }
 
 .eci-field__label {
@@ -404,11 +405,13 @@
 	width: 100% !important;
 	max-width: none !important;
 	background: var(--eci-field-bg) !important;
-	border: 1px solid var(--eci-field-border) !important;
-	border-radius: var(--eci-field-radius) !important;
-	padding: 12px 14px !important;
+	border-style: solid !important;
+	border-width: var(--eci-field-border-width, 1px) !important;
+	border-color: var(--eci-field-border) !important;
+	border-radius: var(--eci-field-radius, 10px) !important;
+	padding: var(--eci-field-padding, 12px 14px) !important;
 	font: inherit;
-	color: var(--eci-text) !important;
+	color: var(--eci-field-text, var(--eci-text)) !important;
 	transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -418,7 +421,8 @@
 }
 
 .eci-input::placeholder {
-	color: var(--eci-muted);
+	color: var(--eci-field-placeholder, var(--eci-muted));
+	opacity: 1;
 }
 
 .eci-booking .eci-input:focus {
