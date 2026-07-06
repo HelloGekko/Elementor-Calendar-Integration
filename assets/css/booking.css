@@ -186,11 +186,17 @@
 	cursor: default;
 }
 
+.eci-cal {
+	--eci-day-size: 40px;
+}
+
 .eci-cal__grid {
 	display: grid;
 	grid-template-columns: repeat(7, 1fr);
-	gap: 4px;
+	row-gap: 6px;
+	column-gap: 0;
 	align-items: center;
+	justify-items: center;
 }
 
 .eci-cal__wd {
@@ -202,22 +208,28 @@
 }
 
 .eci-cal__blank {
-	aspect-ratio: 1 / 1;
+	width: var(--eci-day-size, 40px);
+	height: var(--eci-day-size, 40px);
 }
 
+/* Vaste, ronde dag-cel met een pixel-diameter. Onafhankelijk van
+   aspect-ratio en van thema-hoogtes/line-heights, zodat cirkels nooit
+   uitrekken of overlappen. */
 .eci-booking .eci-cal__day {
-	aspect-ratio: 1 / 1;
-	width: 100% !important;
+	box-sizing: border-box !important;
+	width: var(--eci-day-size, 40px) !important;
+	height: var(--eci-day-size, 40px) !important;
 	min-width: 0 !important;
-	height: auto !important;
+	max-width: none !important;
 	min-height: 0 !important;
 	max-height: none !important;
-	align-self: center; /* niet uitrekken naar rijhoogte (voorkomt ovale/overlappende cirkels) */
+	flex: 0 0 auto !important;
 	padding: 0 !important;
 	margin: 0 !important;
 	display: flex;
 	align-items: center;
 	justify-content: center;
+	overflow: hidden;
 	background: transparent !important;
 	border: none !important;
 	border-radius: 50% !important;
@@ -684,19 +696,28 @@
 	.eci-scheduler,
 	.eci-form-layout {
 		flex-direction: column;
+		align-items: stretch; /* laat formulier/aside vol uitrekken bij stapelen */
 		gap: 18px;
 	}
 	.eci-cal,
-	.eci-form-aside {
+	.eci-cal-times,
+	.eci-form-aside,
+	.eci-form-layout > .eci-form {
 		flex: 1 1 auto;
 		max-width: 100%;
 		width: 100%;
 	}
-	.eci-cal-times {
-		width: 100%;
+}
+
+@media (max-width: 600px) {
+	.eci-cal {
+		--eci-day-size: 38px;
 	}
-	.eci-cal__grid {
-		gap: 2px;
+}
+
+@media (max-width: 380px) {
+	.eci-cal {
+		--eci-day-size: 34px;
 	}
 }
 
