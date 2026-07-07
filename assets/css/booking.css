@@ -291,9 +291,11 @@
 	height: auto !important;
 	background: var(--eci-slot-bg) !important;
 	color: var(--eci-slot-color) !important;
-	border: 1px solid var(--eci-field-border) !important;
-	border-radius: var(--eci-slot-radius) !important;
-	padding: 11px 6px !important;
+	border-style: solid !important;
+	border-width: var(--eci-slot-border-width, 1px) !important;
+	border-color: var(--eci-slot-border, var(--eci-field-border)) !important;
+	border-radius: var(--eci-slot-radius, 10px) !important;
+	padding: var(--eci-slot-padding, 11px 6px) !important;
 	font-weight: 500;
 	text-align: center;
 	transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
@@ -439,10 +441,21 @@
 	border-color: var(--eci-field-border) !important;
 	border-radius: var(--eci-field-radius, 10px) !important;
 	padding: var(--eci-field-padding, 12px 14px) !important;
-	font: inherit;
+	/* Forceer hetzelfde font voor input/textarea/select (thema's geven
+	   textarea vaak een andere font-size — ook voor de placeholder). Het
+	   veld-lettertype stel je in via de widget-typografie (Algemeen). */
+	font-family: inherit !important;
+	font-size: inherit !important;
+	font-weight: inherit !important;
+	line-height: 1.4 !important;
 	color: var(--eci-field-text, var(--eci-text)) !important;
 	box-shadow: none !important; /* neutraliseer thema-schaduw zodat alle velden gelijk zijn */
 	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.eci-booking .eci-input::placeholder {
+	font-size: inherit !important;
+	font-family: inherit !important;
 }
 
 .eci-booking textarea.eci-input {
@@ -553,6 +566,7 @@
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
+	gap: var(--eci-btn-icon-gap, 8px);
 	width: auto;
 	border: 1px solid transparent !important;
 	border-radius: var(--eci-btn-radius, 10px) !important;
@@ -562,6 +576,22 @@
 	text-decoration: none;
 	box-shadow: none !important; /* consistente knop, geen thema-schaduw */
 	transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.eci-booking .eci-btn__icon {
+	display: inline-flex;
+	align-items: center;
+	line-height: 1;
+}
+
+.eci-booking .eci-btn__icon svg {
+	width: 1em;
+	height: 1em;
+	fill: currentColor;
+}
+
+.eci-booking .eci-btn__icon i {
+	font-size: inherit;
 }
 
 .eci-booking .eci-btn--block {

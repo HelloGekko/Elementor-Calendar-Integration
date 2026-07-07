@@ -1037,6 +1037,24 @@ class Booking_Widget extends \Elementor\Widget_Base {
 
 		$this->end_controls_tabs();
 
+		$this->add_control(
+			'slot_border',
+			array(
+				'label'     => __( 'Randkleur', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-slot-border: {{VALUE}};' ),
+				'separator' => 'before',
+			)
+		);
+		$this->add_responsive_control(
+			'slot_border_width',
+			array(
+				'label'      => __( 'Randbreedte', 'elementor-calendar-integration' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => array( 'px' ),
+				'selectors'  => array( '{{WRAPPER}} .eci-booking' => '--eci-slot-border-width: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ),
+			)
+		);
 		$this->add_responsive_control(
 			'slot_radius',
 			array(
@@ -1045,7 +1063,15 @@ class Booking_Widget extends \Elementor\Widget_Base {
 				'size_units' => array( 'px' ),
 				'range'      => array( 'px' => array( 'min' => 0, 'max' => 40 ) ),
 				'selectors'  => array( '{{WRAPPER}} .eci-booking' => '--eci-slot-radius: {{SIZE}}{{UNIT}};' ),
-				'separator'  => 'before',
+			)
+		);
+		$this->add_responsive_control(
+			'slot_padding',
+			array(
+				'label'      => __( 'Binnenmarge', 'elementor-calendar-integration' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => array( 'px', 'em' ),
+				'selectors'  => array( '{{WRAPPER}} .eci-booking' => '--eci-slot-padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ),
 			)
 		);
 
@@ -1084,11 +1110,11 @@ class Booking_Widget extends \Elementor\Widget_Base {
 				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-field-placeholder: {{VALUE}};' ),
 			)
 		);
-		$this->add_group_control(
-			Group_Control_Typography::get_type(),
+		$this->add_control(
+			'field_typography_note',
 			array(
-				'name'     => 'field_typography',
-				'selector' => '{{WRAPPER}} .eci-input',
+				'type' => Controls_Manager::RAW_HTML,
+				'raw'  => __( 'Het lettertype van de velden stel je in via <strong>Algemeen → Typografie</strong> (geldt voor alle velden gelijk, ook tekstvakken).', 'elementor-calendar-integration' ),
 			)
 		);
 		$this->add_control(
@@ -1264,6 +1290,71 @@ class Booking_Widget extends \Elementor\Widget_Base {
 			)
 		);
 
+		// Breedte + uitlijning.
+		$this->add_responsive_control(
+			'button_width',
+			array(
+				'label'     => __( 'Breedte', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::SELECT,
+				'options'   => array(
+					'100%' => __( 'Volledige breedte', 'elementor-calendar-integration' ),
+					'auto' => __( 'Automatisch', 'elementor-calendar-integration' ),
+				),
+				'default'   => '100%',
+				'selectors' => array( '{{WRAPPER}} .eci-btn--primary' => 'width: {{VALUE}} !important;' ),
+				'separator' => 'before',
+			)
+		);
+		$this->add_responsive_control(
+			'button_align',
+			array(
+				'label'     => __( 'Uitlijning', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::CHOOSE,
+				'options'   => array(
+					'start'  => array( 'title' => __( 'Links', 'elementor-calendar-integration' ), 'icon' => 'eicon-text-align-left' ),
+					'center' => array( 'title' => __( 'Midden', 'elementor-calendar-integration' ), 'icon' => 'eicon-text-align-center' ),
+					'end'    => array( 'title' => __( 'Rechts', 'elementor-calendar-integration' ), 'icon' => 'eicon-text-align-right' ),
+				),
+				'default'   => 'start',
+				'selectors' => array( '{{WRAPPER}} .eci-btn--primary' => 'justify-self: {{VALUE}};' ),
+				'condition' => array( 'button_width' => 'auto' ),
+			)
+		);
+
+		// Icoon.
+		$this->add_control(
+			'button_icon',
+			array(
+				'label'     => __( 'Icoon', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::ICONS,
+				'separator' => 'before',
+			)
+		);
+		$this->add_control(
+			'button_icon_position',
+			array(
+				'label'     => __( 'Icoonpositie', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::SELECT,
+				'options'   => array(
+					'before' => __( 'Voor de tekst', 'elementor-calendar-integration' ),
+					'after'  => __( 'Na de tekst', 'elementor-calendar-integration' ),
+				),
+				'default'   => 'after',
+				'condition' => array( 'button_icon[value]!' => '' ),
+			)
+		);
+		$this->add_responsive_control(
+			'button_icon_spacing',
+			array(
+				'label'      => __( 'Icoonafstand', 'elementor-calendar-integration' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => array( 'px' ),
+				'range'      => array( 'px' => array( 'min' => 0, 'max' => 40 ) ),
+				'selectors'  => array( '{{WRAPPER}} .eci-btn--primary' => '--eci-btn-icon-gap: {{SIZE}}{{UNIT}};' ),
+				'condition'  => array( 'button_icon[value]!' => '' ),
+			)
+		);
+
 		$this->end_controls_section();
 	}
 
@@ -1325,6 +1416,15 @@ class Booking_Widget extends \Elementor\Widget_Base {
 
 		$types = $this->build_types( $settings['appointment_types'] );
 
+		// Knop-icoon renderen (Elementor Icons_Manager).
+		$icon_html = '';
+		if ( ! empty( $settings['button_icon']['value'] ) ) {
+			ob_start();
+			\Elementor\Icons_Manager::render_icon( $settings['button_icon'], array( 'aria-hidden' => 'true' ) );
+			$icon_html = ob_get_clean();
+		}
+		$icon_pos = isset( $settings['button_icon_position'] ) ? $settings['button_icon_position'] : 'after';
+
 		$data = array(
 			'account'    => $account_id,
 			'service'    => $settings['service_title'],
@@ -1337,6 +1437,8 @@ class Booking_Widget extends \Elementor\Widget_Base {
 			'types'      => $types,
 			'types_sig'  => Signer::sign( $types ),
 			'types_label' => (string) $settings['types_label'],
+			'btn_icon'   => $icon_html,
+			'btn_icon_pos' => $icon_pos,
 			'email'      => $email,
 			'email_sig'  => Email_Templates::sign( $email ),
 		);
@@ -1349,7 +1451,7 @@ class Booking_Widget extends \Elementor\Widget_Base {
 		// JavaScript dit door de interactieve flow.
 		$is_edit = \Elementor\Plugin::$instance->editor->is_edit_mode();
 		$inner   = $is_edit
-			? $this->preview_html( $fields, $texts, $settings['service_title'], $heading, $intro )
+			? $this->preview_html( $fields, $texts, $settings['service_title'], $heading, $intro, $icon_html, $icon_pos )
 			: $this->skeleton_html( $service = $settings['service_title'], $heading );
 
 		printf(
@@ -1365,11 +1467,13 @@ class Booking_Widget extends \Elementor\Widget_Base {
 	 * @param array  $fields  Velddefinities.
 	 * @param array  $texts   Teksten/opties.
 	 * @param string $service Dienstnaam.
-	 * @param string $heading Kop.
-	 * @param string $intro   Intro.
+	 * @param string $heading   Kop.
+	 * @param string $intro     Intro.
+	 * @param string $icon_html Knop-icoon (HTML).
+	 * @param string $icon_pos  Icoonpositie (before/after).
 	 * @return string
 	 */
-	private function preview_html( $fields, $texts, $service, $heading, $intro ) {
+	private function preview_html( $fields, $texts, $service, $heading, $intro, $icon_html = '', $icon_pos = 'after' ) {
 		$show_labels   = ! empty( $texts['show_labels'] );
 		$show_required = ! empty( $texts['show_required'] );
 
@@ -1401,9 +1505,13 @@ class Booking_Widget extends \Elementor\Widget_Base {
 			$html .= $this->render_field_html( $f, $show_labels, $show_required );
 		}
 		$html .= '<div class="eci-form__msg" style="grid-column:span 12"></div>';
-		$html .= '<button type="button" class="eci-btn eci-btn--primary eci-btn--block" style="grid-column:span 12">'
-			. esc_html( isset( $texts['submit_label'] ) ? $texts['submit_label'] : __( 'Afspraak bevestigen', 'elementor-calendar-integration' ) )
-			. '</button>';
+
+		$label_txt = esc_html( isset( $texts['submit_label'] ) ? $texts['submit_label'] : __( 'Afspraak bevestigen', 'elementor-calendar-integration' ) );
+		$text_span = '<span class="eci-btn__text">' . $label_txt . '</span>';
+		$icon_span = ( '' !== $icon_html ) ? '<span class="eci-btn__icon">' . $icon_html . '</span>' : '';
+		$btn_inner = ( 'before' === $icon_pos ) ? $icon_span . $text_span : $text_span . $icon_span;
+
+		$html .= '<button type="button" class="eci-btn eci-btn--primary eci-btn--block" style="grid-column:span 12">' . $btn_inner . '</button>';
 		$html .= '</div>'; // .eci-form
 
 		$html .= '</div>'; // .eci-form-layout

@@ -528,9 +528,23 @@
 		msg.style.gridColumn = 'span 12';
 		form.appendChild( msg );
 
-		var submit = el( 'button', 'eci-btn eci-btn--primary eci-btn--block', this.t( 'submit_label', 'Bevestigen' ) );
+		var submit = el( 'button', 'eci-btn eci-btn--primary eci-btn--block' );
 		submit.type = 'submit';
 		submit.style.gridColumn = 'span 12';
+		var txtSpan = el( 'span', 'eci-btn__text', this.t( 'submit_label', 'Bevestigen' ) );
+		if ( this.data.btn_icon ) {
+			var iconSpan = el( 'span', 'eci-btn__icon' );
+			iconSpan.innerHTML = this.data.btn_icon;
+			if ( 'before' === this.data.btn_icon_pos ) {
+				submit.appendChild( iconSpan );
+				submit.appendChild( txtSpan );
+			} else {
+				submit.appendChild( txtSpan );
+				submit.appendChild( iconSpan );
+			}
+		} else {
+			submit.appendChild( txtSpan );
+		}
 		form.appendChild( submit );
 
 		form.addEventListener( 'submit', function ( e ) {
@@ -684,8 +698,9 @@
 		}
 
 		submit.disabled = true;
-		var original = submit.textContent;
-		submit.textContent = I18N.sending || 'Versturen…';
+		var txtEl = submit.querySelector( '.eci-btn__text' ) || submit;
+		var original = txtEl.textContent;
+		txtEl.textContent = I18N.sending || 'Versturen…';
 
 		request( '/book', {
 			account_id: this.data.account,
@@ -707,7 +722,7 @@
 		} ).then( function ( res ) {
 			if ( ! res.success ) {
 				submit.disabled = false;
-				submit.textContent = original;
+				txtEl.textContent = original;
 				msg.textContent = res.message || I18N.generic_error;
 				msg.className = 'eci-form__msg eci-error';
 				return;
