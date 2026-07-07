@@ -580,6 +580,7 @@
 	display: inline-flex;
 	align-items: center;
 	line-height: 1;
+	font-size: var(--eci-btn-icon-size, 1em);
 }
 
 .eci-booking .eci-btn__icon svg {

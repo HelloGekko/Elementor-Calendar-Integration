@@ -1438,6 +1438,20 @@ class Booking_Widget extends \Elementor\Widget_Base {
 			)
 		);
 		$this->add_responsive_control(
+			'button_icon_size',
+			array(
+				'label'      => __( 'Icoongrootte', 'elementor-calendar-integration' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => array( 'px', 'em' ),
+				'range'      => array(
+					'px' => array( 'min' => 8, 'max' => 60 ),
+					'em' => array( 'min' => 0.5, 'max' => 4, 'step' => 0.05 ),
+				),
+				'selectors'  => array( '{{WRAPPER}} .eci-btn--primary' => '--eci-btn-icon-size: {{SIZE}}{{UNIT}};' ),
+				'condition'  => array( 'button_icon[value]!' => '' ),
+			)
+		);
+		$this->add_responsive_control(
 			'button_icon_spacing',
 			array(
 				'label'      => __( 'Icoonafstand', 'elementor-calendar-integration' ),
@@ -1446,6 +1460,122 @@ class Booking_Widget extends \Elementor\Widget_Base {
 				'range'      => array( 'px' => array( 'min' => 0, 'max' => 40 ) ),
 				'selectors'  => array( '{{WRAPPER}} .eci-btn--primary' => '--eci-btn-icon-gap: {{SIZE}}{{UNIT}};' ),
 				'condition'  => array( 'button_icon[value]!' => '' ),
+			)
+		);
+
+		$this->end_controls_section();
+
+		// Samenvatting & navigatie (eigen grootte/kleur, los van het basis-font).
+		$this->start_controls_section(
+			'style_summary',
+			array(
+				'label' => __( 'Samenvatting & navigatie', 'elementor-calendar-integration' ),
+				'tab'   => Controls_Manager::TAB_STYLE,
+			)
+		);
+
+		$this->add_control(
+			'back_heading',
+			array(
+				'label' => __( '"Terug"-knop', 'elementor-calendar-integration' ),
+				'type'  => Controls_Manager::HEADING,
+			)
+		);
+		$this->add_control(
+			'back_color',
+			array(
+				'label'     => __( 'Kleur', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-back' => 'color: {{VALUE}};' ),
+			)
+		);
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			array(
+				'name'     => 'back_typography',
+				'selector' => '{{WRAPPER}} .eci-back',
+			)
+		);
+
+		$this->add_control(
+			'summary_title_heading',
+			array(
+				'label'     => __( 'Samenvatting: titel', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
+			)
+		);
+		$this->add_control(
+			'summary_title_color',
+			array(
+				'label'     => __( 'Kleur', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-summary__text strong' => 'color: {{VALUE}};' ),
+			)
+		);
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			array(
+				'name'     => 'summary_title_typography',
+				'selector' => '{{WRAPPER}} .eci-summary__text strong',
+			)
+		);
+
+		$this->add_control(
+			'summary_sub_heading',
+			array(
+				'label'     => __( 'Samenvatting: datum/tijd', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
+			)
+		);
+		$this->add_control(
+			'summary_sub_color',
+			array(
+				'label'     => __( 'Kleur', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-summary__text span' => 'color: {{VALUE}};' ),
+			)
+		);
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			array(
+				'name'     => 'summary_sub_typography',
+				'selector' => '{{WRAPPER}} .eci-summary__text span',
+			)
+		);
+
+		$this->add_control(
+			'summary_box_heading',
+			array(
+				'label'     => __( 'Samenvatting: kader', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
+			)
+		);
+		$this->add_control(
+			'summary_bg',
+			array(
+				'label'     => __( 'Achtergrond', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-summary' => 'background: {{VALUE}};' ),
+			)
+		);
+		$this->add_group_control(
+			Group_Control_Border::get_type(),
+			array(
+				'name'     => 'summary_border',
+				'selector' => '{{WRAPPER}} .eci-summary',
+			)
+		);
+		$this->add_responsive_control(
+			'summary_radius',
+			array(
+				'label'      => __( 'Afronding', 'elementor-calendar-integration' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => array( 'px' ),
+				'range'      => array( 'px' => array( 'min' => 0, 'max' => 40 ) ),
+				'selectors'  => array( '{{WRAPPER}} .eci-summary' => 'border-radius: {{SIZE}}{{UNIT}};' ),
 			)
 		);
 
