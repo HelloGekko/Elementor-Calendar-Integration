@@ -799,6 +799,13 @@
 	.eci-booking .eci-form > .eci-field--addr {
 		grid-column: span 12 !important;
 	}
+	/* De verzendknop volgt op mobiel dezelfde regel als de velden: volle
+	   breedte en niet meer rechts uitgelijnd, ongeacht de op desktop
+	   ingestelde knopbreedte/uitlijning. */
+	.eci-booking .eci-form > .eci-btn--primary {
+		width: 100% !important;
+		justify-self: stretch !important;
+	}
 }
 
 @media (max-width: 400px) {
