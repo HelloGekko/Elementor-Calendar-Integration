@@ -131,7 +131,9 @@ class Admin {
 		if ( false === strpos( $hook, 'eci-' ) ) {
 			return;
 		}
-		wp_enqueue_style( 'eci-admin', ECI_PLUGIN_URL . 'assets/css/admin.css', array(), ECI_VERSION );
+		$admin_css = ECI_PLUGIN_DIR . 'assets/css/admin.css';
+		$version   = is_readable( $admin_css ) && filemtime( $admin_css ) ? (string) filemtime( $admin_css ) : ECI_VERSION;
+		wp_enqueue_style( 'eci-admin', ECI_PLUGIN_URL . 'assets/css/admin.css', array(), $version );
 	}
 
 	/**

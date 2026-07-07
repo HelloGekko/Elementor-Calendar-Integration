@@ -94,11 +94,26 @@ final class Plugin {
 	}
 
 	/**
+	 * Versie-string voor een asset op basis van de bestandsdatum, zodat een
+	 * gewijzigd bestand automatisch een nieuwe URL krijgt en browsers, cache-
+	 * plugins en CDN's nooit een oude versie blijven serveren. Valt terug op
+	 * ECI_VERSION als het bestand onverhoopt niet leesbaar is.
+	 *
+	 * @param string $relative Pad t.o.v. de plugin-map.
+	 * @return string
+	 */
+	private static function asset_version( $relative ) {
+		$file = ECI_PLUGIN_DIR . $relative;
+		$mtime = is_readable( $file ) ? filemtime( $file ) : 0;
+		return $mtime ? (string) $mtime : ECI_VERSION;
+	}
+
+	/**
 	 * Registreer (en configureer) de front-end assets.
 	 */
 	public function register_front_assets() {
-		wp_register_style( 'eci-booking', ECI_PLUGIN_URL . 'assets/css/booking.css', array(), ECI_VERSION );
-		wp_register_script( 'eci-booking', ECI_PLUGIN_URL . 'assets/js/booking.js', array(), ECI_VERSION, true );
+		wp_register_style( 'eci-booking', ECI_PLUGIN_URL . 'assets/css/booking.css', array(), self::asset_version( 'assets/css/booking.css' ) );
+		wp_register_script( 'eci-booking', ECI_PLUGIN_URL . 'assets/js/booking.js', array(), self::asset_version( 'assets/js/booking.js' ), true );
 
 		wp_localize_script(
 			'eci-booking',
