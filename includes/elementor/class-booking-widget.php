@@ -1014,6 +1014,22 @@ class Booking_Widget extends \Elementor\Widget_Base {
 				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-slot-hover-bg: {{VALUE}};' ),
 			)
 		);
+		$this->add_control(
+			'slot_hover_color',
+			array(
+				'label'     => __( 'Tekst', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-slot-hover-color: {{VALUE}};' ),
+			)
+		);
+		$this->add_control(
+			'slot_hover_border',
+			array(
+				'label'     => __( 'Randkleur', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-slot-hover-border: {{VALUE}};' ),
+			)
+		);
 		$this->end_controls_tab();
 
 		$this->start_controls_tab( 'slot_selected', array( 'label' => __( 'Geselecteerd', 'elementor-calendar-integration' ) ) );
@@ -1031,6 +1047,14 @@ class Booking_Widget extends \Elementor\Widget_Base {
 				'label'     => __( 'Tekst', 'elementor-calendar-integration' ),
 				'type'      => Controls_Manager::COLOR,
 				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-slot-selected-color: {{VALUE}};' ),
+			)
+		);
+		$this->add_control(
+			'slot_selected_border',
+			array(
+				'label'     => __( 'Randkleur', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-slot-selected-border: {{VALUE}};' ),
 			)
 		);
 		$this->end_controls_tab();
@@ -1110,11 +1134,30 @@ class Booking_Widget extends \Elementor\Widget_Base {
 				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-field-placeholder: {{VALUE}};' ),
 			)
 		);
-		$this->add_control(
-			'field_typography_note',
+		// Lettergrootte apart (met !important) zodat 'ie het thema verslaat en
+		// voor tekst én placeholder van input/textarea/select gelijk is.
+		$this->add_responsive_control(
+			'field_font_size',
 			array(
-				'type' => Controls_Manager::RAW_HTML,
-				'raw'  => __( 'Het lettertype van de velden stel je in via <strong>Algemeen → Typografie</strong> (geldt voor alle velden gelijk, ook tekstvakken).', 'elementor-calendar-integration' ),
+				'label'      => __( 'Lettergrootte', 'elementor-calendar-integration' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => array( 'px', 'em', 'rem' ),
+				'range'      => array(
+					'px' => array( 'min' => 8, 'max' => 40 ),
+					'em' => array( 'min' => 0.5, 'max' => 3, 'step' => 0.05 ),
+				),
+				'selectors'  => array(
+					'{{WRAPPER}} .eci-input, {{WRAPPER}} .eci-input::placeholder' => 'font-size: {{SIZE}}{{UNIT}} !important;',
+				),
+			)
+		);
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			array(
+				'name'     => 'field_typography',
+				'label'    => __( 'Typografie (overig)', 'elementor-calendar-integration' ),
+				'exclude'  => array( 'font_size' ),
+				'selector' => '{{WRAPPER}} .eci-input, {{WRAPPER}} .eci-input::placeholder',
 			)
 		);
 		$this->add_control(
@@ -1251,9 +1294,11 @@ class Booking_Widget extends \Elementor\Widget_Base {
 			)
 		);
 
-		// Deze controls zetten CSS-variabelen (niet direct de eigenschap), zodat
-		// ze via var() worden gebruikt en jouw keuze niet door de plugin-defaults
-		// (of het thema) wordt overschreven.
+		// Kleuren via CSS-variabelen (var()) zodat jouw keuze niet door de
+		// plugin-defaults of het thema wordt overschreven. Normal + Hover.
+		$this->start_controls_tabs( 'button_tabs' );
+
+		$this->start_controls_tab( 'button_normal', array( 'label' => __( 'Normaal', 'elementor-calendar-integration' ) ) );
 		$this->add_control(
 			'button_bg',
 			array(
@@ -1268,6 +1313,55 @@ class Booking_Widget extends \Elementor\Widget_Base {
 				'label'     => __( 'Tekst', 'elementor-calendar-integration' ),
 				'type'      => Controls_Manager::COLOR,
 				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-btn-color: {{VALUE}};' ),
+			)
+		);
+		$this->add_control(
+			'button_border_color',
+			array(
+				'label'     => __( 'Randkleur', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-btn-border-color: {{VALUE}};' ),
+			)
+		);
+		$this->end_controls_tab();
+
+		$this->start_controls_tab( 'button_hover', array( 'label' => __( 'Hover', 'elementor-calendar-integration' ) ) );
+		$this->add_control(
+			'button_hover_bg',
+			array(
+				'label'     => __( 'Achtergrond', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-btn-hover-bg: {{VALUE}};' ),
+			)
+		);
+		$this->add_control(
+			'button_hover_color',
+			array(
+				'label'     => __( 'Tekst', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-btn-hover-color: {{VALUE}};' ),
+			)
+		);
+		$this->add_control(
+			'button_hover_border',
+			array(
+				'label'     => __( 'Randkleur', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-btn-hover-border: {{VALUE}};' ),
+			)
+		);
+		$this->end_controls_tab();
+
+		$this->end_controls_tabs();
+
+		$this->add_responsive_control(
+			'button_border_width',
+			array(
+				'label'      => __( 'Randbreedte', 'elementor-calendar-integration' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => array( 'px' ),
+				'selectors'  => array( '{{WRAPPER}} .eci-booking' => '--eci-btn-border-width: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ),
+				'separator'  => 'before',
 			)
 		);
 		$this->add_responsive_control(
