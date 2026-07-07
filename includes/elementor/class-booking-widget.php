@@ -1591,6 +1591,17 @@ class Booking_Widget extends \Elementor\Widget_Base {
 				'selectors'  => array( '{{WRAPPER}} .eci-summary' => 'border-radius: {{SIZE}}{{UNIT}};' ),
 			)
 		);
+		$this->add_responsive_control(
+			'summary_padding',
+			array(
+				'label'      => __( 'Padding', 'elementor-calendar-integration' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => array( 'px', 'em', '%' ),
+				'selectors'  => array(
+					'{{WRAPPER}} .eci-summary' => '--eci-summary-padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				),
+			)
+		);
 
 		$this->end_controls_section();
 

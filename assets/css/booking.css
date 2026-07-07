@@ -321,7 +321,7 @@
 	background: color-mix(in srgb, var(--eci-accent) 8%, transparent);
 	border: 1px solid color-mix(in srgb, var(--eci-accent) 25%, transparent);
 	border-radius: 12px;
-	padding: 12px 14px;
+	padding: var(--eci-summary-padding, 12px 14px);
 	margin-bottom: 18px;
 }
 
@@ -351,17 +351,15 @@
 	align-items: center;
 	background: transparent !important;
 	border: none !important;
-	color: var(--eci-muted) !important;
+	color: var(--eci-muted);
 	padding: 0 !important;
 	margin-bottom: 14px;
 	font-size: 0.95em;
-	font-weight: 500 !important;
-	text-transform: none !important;
-	letter-spacing: normal !important;
+	font-weight: 500;
 }
 
 .eci-booking .eci-back:hover {
-	color: var(--eci-accent) !important;
+	color: var(--eci-accent);
 }
 
 .eci-back__icon {
@@ -467,7 +465,6 @@
 .eci-booking .eci-input:focus {
 	outline: none;
 	border-color: var(--eci-accent) !important;
-	box-shadow: 0 0 0 3px color-mix(in srgb, var(--eci-accent) 20%, transparent) !important;
 }
 
 .eci-booking .eci-input.has-error {
