@@ -704,6 +704,8 @@
 		txtEl.textContent = I18N.sending || 'Versturen…';
 
 		request( '/book', {
+			post_id: this.data.post || 0,
+			element_id: this.data.el || '',
 			account_id: this.data.account,
 			start: this.selected.start,
 			duration: this.data.duration,

@@ -108,6 +108,10 @@ class Admin {
 				'from_name'  => isset( $input['email']['from_name'] ) ? sanitize_text_field( $input['email']['from_name'] ) : get_bloginfo( 'name' ),
 				'from_email' => isset( $input['email']['from_email'] ) ? sanitize_email( $input['email']['from_email'] ) : get_option( 'admin_email' ),
 			),
+			'activecampaign' => array(
+				'api_url' => isset( $input['activecampaign']['api_url'] ) ? esc_url_raw( trim( $input['activecampaign']['api_url'] ) ) : '',
+				'api_key' => isset( $input['activecampaign']['api_key'] ) ? trim( sanitize_text_field( $input['activecampaign']['api_key'] ) ) : '',
+			),
 			'manage_page_id' => isset( $input['manage_page_id'] ) ? (int) $input['manage_page_id'] : 0,
 		);
 

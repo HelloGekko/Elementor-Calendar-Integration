@@ -75,6 +75,23 @@ defined( 'ABSPATH' ) || exit;
 			</tr>
 		</table>
 
+		<h2 class="title"><?php esc_html_e( 'ActiveCampaign', 'elementor-calendar-integration' ); ?></h2>
+		<p class="description">
+			<?php esc_html_e( 'Vul hier je API-gegevens in (Instellingen → Ontwikkelaar in ActiveCampaign). Per widget kies je vervolgens de lijst en tags. De sleutel blijft server-side en komt nooit in de paginabron.', 'elementor-calendar-integration' ); ?>
+		</p>
+		<table class="form-table" role="presentation">
+			<tr>
+				<th scope="row"><label for="eci-ac-url"><?php esc_html_e( 'API-URL', 'elementor-calendar-integration' ); ?></label></th>
+				<td>
+					<input name="eci_settings[activecampaign][api_url]" id="eci-ac-url" type="url" class="regular-text" value="<?php echo esc_attr( $settings['activecampaign']['api_url'] ); ?>" placeholder="https://jouwaccount.api-us1.com" autocomplete="off">
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="eci-ac-key"><?php esc_html_e( 'API-sleutel', 'elementor-calendar-integration' ); ?></label></th>
+				<td><input name="eci_settings[activecampaign][api_key]" id="eci-ac-key" type="password" class="regular-text" value="<?php echo esc_attr( $settings['activecampaign']['api_key'] ); ?>" autocomplete="off"></td>
+			</tr>
+		</table>
+
 		<h2 class="title"><?php esc_html_e( 'Beheerpagina', 'elementor-calendar-integration' ); ?></h2>
 		<table class="form-table" role="presentation">
 			<tr>

@@ -81,6 +81,7 @@ class Booking_Widget extends \Elementor\Widget_Base {
 		$this->register_types_controls();
 		$this->register_field_controls();
 		$this->register_email_controls();
+		$this->register_integration_controls();
 		$this->register_redirect_controls();
 		$this->register_text_controls();
 		$this->register_style_controls();
@@ -731,6 +732,100 @@ class Booking_Widget extends \Elementor\Widget_Base {
 				'type'      => Controls_Manager::WYSIWYG,
 				'default'   => Email_Templates::default_organizer_body(),
 				'condition' => array( 'send_organizer' => 'yes' ),
+			)
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Content: acties na verzenden (webhook + ActiveCampaign), net als bij
+	 * een Elementor Pro-formulier.
+	 */
+	private function register_integration_controls() {
+		$this->start_controls_section(
+			'section_integrations',
+			array(
+				'label' => __( 'Acties na verzenden', 'elementor-calendar-integration' ),
+				'tab'   => Controls_Manager::TAB_CONTENT,
+			)
+		);
+
+		// --- Webhook ---
+		$this->add_control(
+			'webhook_heading',
+			array(
+				'label' => __( 'Webhook', 'elementor-calendar-integration' ),
+				'type'  => Controls_Manager::HEADING,
+			)
+		);
+		$this->add_control(
+			'webhook_enabled',
+			array(
+				'label'        => __( 'Webhook afvuren na boeking', 'elementor-calendar-integration' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'return_value' => 'yes',
+				'default'      => '',
+			)
+		);
+		$this->add_control(
+			'webhook_url',
+			array(
+				'label'       => __( 'Webhook-URL', 'elementor-calendar-integration' ),
+				'type'        => Controls_Manager::TEXT,
+				'input_type'  => 'url',
+				'placeholder' => 'https://hooks.example.com/...',
+				'description' => __( 'De boekingsgegevens worden als JSON via POST verstuurd (o.a. voor Zapier of Make).', 'elementor-calendar-integration' ),
+				'label_block' => true,
+				'condition'   => array( 'webhook_enabled' => 'yes' ),
+			)
+		);
+
+		// --- ActiveCampaign ---
+		$this->add_control(
+			'ac_heading',
+			array(
+				'label'     => __( 'ActiveCampaign', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
+			)
+		);
+		$this->add_control(
+			'ac_notice',
+			array(
+				'type' => Controls_Manager::RAW_HTML,
+				'raw'  => esc_html__( 'Vul de globale API-gegevens in onder Afspraken → Instellingen. Hieronder kies je per widget de lijst en tags.', 'elementor-calendar-integration' ),
+			)
+		);
+		$this->add_control(
+			'ac_enabled',
+			array(
+				'label'        => __( 'Contact naar ActiveCampaign sturen', 'elementor-calendar-integration' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'return_value' => 'yes',
+				'default'      => '',
+			)
+		);
+		$this->add_control(
+			'ac_list_id',
+			array(
+				'label'       => __( 'Lijst-ID', 'elementor-calendar-integration' ),
+				'type'        => Controls_Manager::NUMBER,
+				'min'         => 0,
+				'placeholder' => __( 'bv. 1', 'elementor-calendar-integration' ),
+				'description' => __( 'Het ID van de lijst waaraan het contact wordt toegevoegd (te vinden in de lijst-URL in ActiveCampaign).', 'elementor-calendar-integration' ),
+				'condition'   => array( 'ac_enabled' => 'yes' ),
+			)
+		);
+		$this->add_control(
+			'ac_tags',
+			array(
+				'label'       => __( 'Tags', 'elementor-calendar-integration' ),
+				'type'        => Controls_Manager::TEXT,
+				'placeholder' => __( 'website, kennismaking', 'elementor-calendar-integration' ),
+				'description' => __( 'Komma-gescheiden. Onbekende tags worden automatisch aangemaakt.', 'elementor-calendar-integration' ),
+				'label_block' => true,
+				'condition'   => array( 'ac_enabled' => 'yes' ),
 			)
 		);
 
@@ -1915,6 +2010,8 @@ class Booking_Widget extends \Elementor\Widget_Base {
 		$icon_pos = isset( $settings['button_icon_position'] ) ? $settings['button_icon_position'] : 'after';
 
 		$data = array(
+			'post'       => (int) get_the_ID(),
+			'el'         => $this->get_id(),
 			'account'    => $account_id,
 			'service'    => $settings['service_title'],
 			'duration'   => (int) $settings['duration'],

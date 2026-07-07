@@ -34,6 +34,10 @@ class Settings {
 				'from_name'  => get_bloginfo( 'name' ),
 				'from_email' => get_option( 'admin_email' ),
 			),
+			'activecampaign' => array(
+				'api_url' => '',
+				'api_key' => '',
+			),
 			'manage_page_id' => 0,
 		);
 

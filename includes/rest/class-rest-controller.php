@@ -15,6 +15,7 @@ namespace HelloGekko\ECI\Rest;
 use HelloGekko\ECI\Availability;
 use HelloGekko\ECI\Booking_Service;
 use HelloGekko\ECI\Email_Templates;
+use HelloGekko\ECI\Integrations;
 use HelloGekko\ECI\Signer;
 use HelloGekko\ECI\Settings;
 
@@ -216,6 +217,23 @@ class Rest_Controller {
 			return $this->error_response( $booking->get_error_message() );
 		}
 
+		// Acties na verzenden (webhook + ActiveCampaign). De per-widget-config
+		// wordt server-side uit de Elementor-widget gelezen, zodat webhook-URL
+		// en lijst niet in de paginabron staan. Fouten mogen de bevestiging
+		// nooit blokkeren.
+		try {
+			$integration_config = $this->resolve_integration_config(
+				(int) $request->get_param( 'post_id' ),
+				sanitize_text_field( (string) $request->get_param( 'element_id' ) )
+			);
+			if ( $integration_config ) {
+				Integrations::dispatch( $booking, $integration_config );
+			}
+		} catch ( \Throwable $e ) {
+			// Stil falen: de boeking is al gelukt.
+			unset( $e );
+		}
+
 		return new \WP_REST_Response(
 			array(
 				'success' => true,
@@ -348,6 +366,78 @@ class Rest_Controller {
 			'location' => $location,
 			'fields'   => $fields,
 		);
+	}
+
+	/**
+	 * Lees de integratie-instellingen (webhook + ActiveCampaign) server-side
+	 * uit de Elementor-widget die de boeking plaatste. Zo staan de webhook-URL
+	 * en lijst-ID nooit in de paginabron.
+	 *
+	 * @param int    $post_id    Bericht-ID waarop de widget staat.
+	 * @param string $element_id Elementor-element-ID van de widget.
+	 * @return array|null Genormaliseerde config of null.
+	 */
+	private function resolve_integration_config( $post_id, $element_id ) {
+		if ( $post_id <= 0 || '' === $element_id || ! class_exists( '\Elementor\Plugin' ) ) {
+			return null;
+		}
+
+		$document = \Elementor\Plugin::$instance->documents->get( $post_id );
+		if ( ! $document ) {
+			return null;
+		}
+
+		$settings = $this->find_element_settings( $document->get_elements_data(), $element_id );
+		if ( null === $settings ) {
+			return null;
+		}
+
+		$tags = array();
+		if ( ! empty( $settings['ac_tags'] ) ) {
+			foreach ( explode( ',', (string) $settings['ac_tags'] ) as $tag ) {
+				$tag = trim( $tag );
+				if ( '' !== $tag ) {
+					$tags[] = sanitize_text_field( $tag );
+				}
+			}
+		}
+
+		return array(
+			'webhook'        => array(
+				'enabled' => isset( $settings['webhook_enabled'] ) && 'yes' === $settings['webhook_enabled'],
+				'url'     => isset( $settings['webhook_url'] ) ? esc_url_raw( trim( (string) $settings['webhook_url'] ) ) : '',
+			),
+			'activecampaign' => array(
+				'enabled' => isset( $settings['ac_enabled'] ) && 'yes' === $settings['ac_enabled'],
+				'list_id' => isset( $settings['ac_list_id'] ) ? (int) $settings['ac_list_id'] : 0,
+				'tags'    => $tags,
+			),
+		);
+	}
+
+	/**
+	 * Zoek recursief de instellingen van een Elementor-element op ID.
+	 *
+	 * @param array  $elements   Elementen-boom (get_elements_data()).
+	 * @param string $element_id Gezocht element-ID.
+	 * @return array|null De ruwe instellingen of null.
+	 */
+	private function find_element_settings( $elements, $element_id ) {
+		if ( ! is_array( $elements ) ) {
+			return null;
+		}
+		foreach ( $elements as $element ) {
+			if ( isset( $element['id'] ) && $element['id'] === $element_id ) {
+				return isset( $element['settings'] ) && is_array( $element['settings'] ) ? $element['settings'] : array();
+			}
+			if ( ! empty( $element['elements'] ) ) {
+				$found = $this->find_element_settings( $element['elements'], $element_id );
+				if ( null !== $found ) {
+					return $found;
+				}
+			}
+		}
+		return null;
 	}
 
 	/**
