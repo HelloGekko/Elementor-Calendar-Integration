@@ -235,36 +235,36 @@
 	border-radius: 50% !important;
 	color: var(--eci-text) !important;
 	font-weight: 500 !important;
-	font-size: 0.95em !important;
 	line-height: 1 !important;
 	transition: background 0.15s ease, color 0.15s ease;
 }
 
 .eci-booking .eci-cal__day.is-disabled {
-	color: var(--eci-muted) !important;
+	color: var(--eci-day-disabled-color, var(--eci-muted)) !important;
 	opacity: 0.45;
 	text-decoration: line-through;
 	cursor: default;
 }
 
 .eci-booking .eci-cal__day.is-available {
-	background: color-mix(in srgb, var(--eci-accent) 12%, transparent) !important;
-	color: var(--eci-accent) !important;
+	background: var(--eci-day-bg, color-mix(in srgb, var(--eci-accent) 12%, transparent)) !important;
+	color: var(--eci-day-color, var(--eci-accent)) !important;
 	font-weight: 600 !important;
 	cursor: pointer;
 }
 
 .eci-booking .eci-cal__day.is-available:hover {
-	background: color-mix(in srgb, var(--eci-accent) 22%, transparent) !important;
+	background: var(--eci-day-hover-bg, color-mix(in srgb, var(--eci-accent) 22%, transparent)) !important;
+	color: var(--eci-day-hover-color, var(--eci-day-color, var(--eci-accent))) !important;
 }
 
 .eci-booking .eci-cal__day.is-selected {
-	background: var(--eci-accent) !important;
-	color: var(--eci-accent-contrast) !important;
+	background: var(--eci-day-selected-bg, var(--eci-accent)) !important;
+	color: var(--eci-day-selected-color, var(--eci-accent-contrast)) !important;
 }
 
 .eci-booking .eci-cal__day.is-today {
-	box-shadow: inset 0 0 0 2px var(--eci-accent);
+	box-shadow: inset 0 0 0 2px var(--eci-day-today-border, var(--eci-accent));
 }
 
 .eci-cal-times__label {
@@ -508,18 +508,21 @@
 	gap: 2px;
 	width: 100% !important;
 	text-align: left;
-	padding: 14px 16px !important;
-	background: var(--eci-slot-bg) !important;
-	border: 1px solid var(--eci-field-border) !important;
-	border-radius: var(--eci-field-radius) !important;
-	color: var(--eci-text) !important;
+	padding: var(--eci-type-padding, 14px 16px) !important;
+	background: var(--eci-type-bg, var(--eci-slot-bg)) !important;
+	border-style: solid !important;
+	border-width: var(--eci-type-border-width, 1px) !important;
+	border-color: var(--eci-type-border, var(--eci-field-border)) !important;
+	border-radius: var(--eci-type-radius, var(--eci-field-radius)) !important;
+	color: var(--eci-type-color, var(--eci-text)) !important;
 	font-weight: 400 !important;
-	transition: border-color 0.15s ease, background 0.15s ease;
+	transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 
 .eci-booking .eci-type:hover {
-	border-color: var(--eci-accent) !important;
-	background: var(--eci-slot-hover-bg) !important;
+	border-color: var(--eci-type-hover-border, var(--eci-accent)) !important;
+	background: var(--eci-type-hover-bg, var(--eci-slot-hover-bg)) !important;
+	color: var(--eci-type-hover-color, var(--eci-type-color, var(--eci-text))) !important;
 }
 
 .eci-type__label {
@@ -528,7 +531,7 @@
 
 .eci-type__sub {
 	font-size: 0.85em;
-	color: var(--eci-muted);
+	color: var(--eci-type-sub-color, var(--eci-muted));
 }
 
 /* Adresrij (postcode + plaats naast elkaar) */

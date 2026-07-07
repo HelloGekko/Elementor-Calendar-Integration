@@ -559,7 +559,9 @@
 
 	BookingWidget.prototype.summaryBox = function () {
 		var box = el( 'div', 'eci-summary' );
-		box.appendChild( el( 'span', 'eci-summary__icon', '🗓' ) );
+		if ( this.texts.show_summary_icon ) {
+			box.appendChild( el( 'span', 'eci-summary__icon', '🗓' ) );
+		}
 		var txt = el( 'span', 'eci-summary__text' );
 		var title = this.data.service;
 		if ( this.appt ) {
@@ -774,7 +776,6 @@
 		clear( this.root );
 
 		var box = el( 'div', 'eci-summary' );
-		box.appendChild( el( 'span', 'eci-summary__icon', '🗓' ) );
 		var txt = el( 'span', 'eci-summary__text' );
 		txt.appendChild( el( 'strong', '', this.data.service ) );
 		txt.appendChild( el( 'span', '', this.data.when ) );

@@ -1475,10 +1475,23 @@ class Booking_Widget extends \Elementor\Widget_Base {
 		);
 
 		$this->add_control(
+			'show_summary_icon',
+			array(
+				'label'        => __( 'Kalender-icoon tonen', 'elementor-calendar-integration' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'label_on'     => __( 'Aan', 'elementor-calendar-integration' ),
+				'label_off'    => __( 'Uit', 'elementor-calendar-integration' ),
+				'return_value' => 'yes',
+				'default'      => '',
+			)
+		);
+
+		$this->add_control(
 			'back_heading',
 			array(
-				'label' => __( '"Terug"-knop', 'elementor-calendar-integration' ),
-				'type'  => Controls_Manager::HEADING,
+				'label'     => __( '"Terug"-knop', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
 			)
 		);
 		$this->add_control(
@@ -1580,6 +1593,246 @@ class Booking_Widget extends \Elementor\Widget_Base {
 		);
 
 		$this->end_controls_section();
+
+		// Kalender (dagen).
+		$this->start_controls_section(
+			'style_calendar',
+			array(
+				'label' => __( 'Kalender', 'elementor-calendar-integration' ),
+				'tab'   => Controls_Manager::TAB_STYLE,
+			)
+		);
+
+		$this->add_responsive_control(
+			'day_size',
+			array(
+				'label'      => __( 'Diameter dag', 'elementor-calendar-integration' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => array( 'px' ),
+				'range'      => array( 'px' => array( 'min' => 24, 'max' => 64 ) ),
+				'selectors'  => array( '{{WRAPPER}} .eci-cal' => '--eci-day-size: {{SIZE}}{{UNIT}};' ),
+			)
+		);
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			array(
+				'name'     => 'day_typography',
+				'label'    => __( 'Typografie dagen', 'elementor-calendar-integration' ),
+				'selector' => '{{WRAPPER}} .eci-cal__day',
+			)
+		);
+		$this->add_control(
+			'month_title_color',
+			array(
+				'label'     => __( 'Kleur maand-titel', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-cal__title' => 'color: {{VALUE}};' ),
+				'separator' => 'before',
+			)
+		);
+		$this->add_control(
+			'weekday_color',
+			array(
+				'label'     => __( 'Kleur weekdagen', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-cal__wd' => 'color: {{VALUE}};' ),
+			)
+		);
+
+		$this->start_controls_tabs( 'day_tabs' );
+
+		$this->start_controls_tab( 'day_available', array( 'label' => __( 'Beschikbaar', 'elementor-calendar-integration' ) ) );
+		$this->add_control(
+			'day_bg',
+			array(
+				'label'     => __( 'Achtergrond', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-day-bg: {{VALUE}};' ),
+			)
+		);
+		$this->add_control(
+			'day_color',
+			array(
+				'label'     => __( 'Tekst', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-day-color: {{VALUE}};' ),
+			)
+		);
+		$this->end_controls_tab();
+
+		$this->start_controls_tab( 'day_hover', array( 'label' => __( 'Hover', 'elementor-calendar-integration' ) ) );
+		$this->add_control(
+			'day_hover_bg',
+			array(
+				'label'     => __( 'Achtergrond', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-day-hover-bg: {{VALUE}};' ),
+			)
+		);
+		$this->add_control(
+			'day_hover_color',
+			array(
+				'label'     => __( 'Tekst', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-day-hover-color: {{VALUE}};' ),
+			)
+		);
+		$this->end_controls_tab();
+
+		$this->start_controls_tab( 'day_selected', array( 'label' => __( 'Geselecteerd', 'elementor-calendar-integration' ) ) );
+		$this->add_control(
+			'day_selected_bg',
+			array(
+				'label'     => __( 'Achtergrond', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-day-selected-bg: {{VALUE}};' ),
+			)
+		);
+		$this->add_control(
+			'day_selected_color',
+			array(
+				'label'     => __( 'Tekst', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-day-selected-color: {{VALUE}};' ),
+			)
+		);
+		$this->end_controls_tab();
+
+		$this->end_controls_tabs();
+
+		$this->add_control(
+			'day_today_border',
+			array(
+				'label'     => __( 'Ring rond vandaag', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-day-today-border: {{VALUE}};' ),
+				'separator' => 'before',
+			)
+		);
+		$this->add_control(
+			'day_disabled_color',
+			array(
+				'label'     => __( 'Kleur niet-beschikbaar', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-day-disabled-color: {{VALUE}};' ),
+			)
+		);
+
+		$this->end_controls_section();
+
+		// Afspraaktype-kaarten.
+		$this->start_controls_section(
+			'style_types',
+			array(
+				'label' => __( 'Afspraaktype', 'elementor-calendar-integration' ),
+				'tab'   => Controls_Manager::TAB_STYLE,
+			)
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			array(
+				'name'     => 'type_label_typography',
+				'label'    => __( 'Typografie titel', 'elementor-calendar-integration' ),
+				'selector' => '{{WRAPPER}} .eci-type__label',
+			)
+		);
+		$this->add_control(
+			'type_sub_color',
+			array(
+				'label'     => __( 'Kleur subtekst', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-type-sub-color: {{VALUE}};' ),
+			)
+		);
+		$this->add_responsive_control(
+			'type_border_width',
+			array(
+				'label'      => __( 'Randbreedte', 'elementor-calendar-integration' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => array( 'px' ),
+				'selectors'  => array( '{{WRAPPER}} .eci-booking' => '--eci-type-border-width: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ),
+			)
+		);
+		$this->add_responsive_control(
+			'type_radius',
+			array(
+				'label'      => __( 'Afronding', 'elementor-calendar-integration' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => array( 'px' ),
+				'range'      => array( 'px' => array( 'min' => 0, 'max' => 40 ) ),
+				'selectors'  => array( '{{WRAPPER}} .eci-booking' => '--eci-type-radius: {{SIZE}}{{UNIT}};' ),
+			)
+		);
+		$this->add_responsive_control(
+			'type_padding',
+			array(
+				'label'      => __( 'Binnenmarge', 'elementor-calendar-integration' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => array( 'px', 'em' ),
+				'selectors'  => array( '{{WRAPPER}} .eci-booking' => '--eci-type-padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ),
+			)
+		);
+
+		$this->start_controls_tabs( 'type_tabs' );
+
+		$this->start_controls_tab( 'type_normal', array( 'label' => __( 'Normaal', 'elementor-calendar-integration' ) ) );
+		$this->add_control(
+			'type_bg',
+			array(
+				'label'     => __( 'Achtergrond', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-type-bg: {{VALUE}};' ),
+			)
+		);
+		$this->add_control(
+			'type_color',
+			array(
+				'label'     => __( 'Tekst', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-type-color: {{VALUE}};' ),
+			)
+		);
+		$this->add_control(
+			'type_border',
+			array(
+				'label'     => __( 'Randkleur', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-type-border: {{VALUE}};' ),
+			)
+		);
+		$this->end_controls_tab();
+
+		$this->start_controls_tab( 'type_hover', array( 'label' => __( 'Hover', 'elementor-calendar-integration' ) ) );
+		$this->add_control(
+			'type_hover_bg',
+			array(
+				'label'     => __( 'Achtergrond', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-type-hover-bg: {{VALUE}};' ),
+			)
+		);
+		$this->add_control(
+			'type_hover_color',
+			array(
+				'label'     => __( 'Tekst', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-type-hover-color: {{VALUE}};' ),
+			)
+		);
+		$this->add_control(
+			'type_hover_border',
+			array(
+				'label'     => __( 'Randkleur', 'elementor-calendar-integration' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => array( '{{WRAPPER}} .eci-booking' => '--eci-type-hover-border: {{VALUE}};' ),
+			)
+		);
+		$this->end_controls_tab();
+
+		$this->end_controls_tabs();
+
+		$this->end_controls_section();
 	}
 
 	/* =====================================================================
@@ -1619,9 +1872,10 @@ class Booking_Widget extends \Elementor\Widget_Base {
 				$texts[ substr( $key, 5 ) ] = $value;
 			}
 		}
-		$texts['show_heading']  = ( 'yes' === $settings['show_heading'] );
-		$texts['show_labels']   = ( 'yes' === $settings['show_labels'] );
-		$texts['show_required'] = ( 'yes' === $settings['show_required'] );
+		$texts['show_heading']       = ( 'yes' === $settings['show_heading'] );
+		$texts['show_labels']        = ( 'yes' === $settings['show_labels'] );
+		$texts['show_required']      = ( 'yes' === $settings['show_required'] );
+		$texts['show_summary_icon']  = ( 'yes' === $settings['show_summary_icon'] );
 
 		$redirect = '';
 		if ( ! empty( $settings['redirect_url']['url'] ) ) {
@@ -1717,8 +1971,9 @@ class Booking_Widget extends \Elementor\Widget_Base {
 		$html .= '<div class="eci-form-layout">';
 
 		// Samenvatting (links).
-		$html .= '<div class="eci-form-aside"><div class="eci-summary">'
-			. '<span class="eci-summary__icon">🗓</span>'
+		$summary_icon = ! empty( $texts['show_summary_icon'] ) ? '<span class="eci-summary__icon">🗓</span>' : '';
+		$html        .= '<div class="eci-form-aside"><div class="eci-summary">'
+			. $summary_icon
 			. '<span class="eci-summary__text"><strong>' . esc_html( $service ) . '</strong>'
 			. '<span>' . esc_html__( 'gekozen datum & tijd', 'elementor-calendar-integration' ) . '</span></span>'
 			. '</div></div>';
