@@ -776,9 +776,17 @@
 	.eci-types {
 		grid-template-columns: 1fr !important;
 	}
-	/* Adresvelden altijd full-width op mobiel; de gewone velden volgen de
-	   per-apparaat ingestelde kolombreedte (Elementor responsive). */
-	.eci-field--addr {
+}
+
+/* Net als een standaard Elementor-formulier stapelen alle velden op mobiel
+   naar volle breedte, ongeacht de per-apparaat ingestelde kolombreedte voor
+   desktop/tablet. Elementor's mobiele breekpunt is 767px. Het !important is
+   nodig omdat Elementor de desktopwaarde (span 6 e.d.) via een basisregel
+   ná onze stylesheet inlaadt; zonder !important zou die waarde ook op mobiel
+   blijven staan en velden veel te smal maken. */
+@media (max-width: 767px) {
+	.eci-booking .eci-form > .eci-field,
+	.eci-booking .eci-form > .eci-field--addr {
 		grid-column: span 12 !important;
 	}
 }
