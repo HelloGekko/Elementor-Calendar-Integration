@@ -801,8 +801,11 @@
 	}
 	/* De verzendknop volgt op mobiel dezelfde regel als de velden: volle
 	   breedte en niet meer rechts uitgelijnd, ongeacht de op desktop
-	   ingestelde knopbreedte/uitlijning. */
-	.eci-booking .eci-form > .eci-btn--primary {
+	   ingestelde knopbreedte/uitlijning. De knopbreedte-control van Elementor
+	   gebruikt !important met selector-specificiteit 0,3,0 (dubbele
+	   wrapper-class) en laadt ná deze stylesheet; daarom voegen we de altijd
+	   aanwezige .eci-btn--block toe zodat we op 0,4,0 uitkomen en winnen. */
+	.eci-booking .eci-form > .eci-btn--primary.eci-btn--block {
 		width: 100% !important;
 		justify-self: stretch !important;
 	}
