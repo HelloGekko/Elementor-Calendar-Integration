@@ -130,6 +130,16 @@
 	color: #b91c1c;
 }
 
+/* De stage is de vaste "viewport" voor de stappen. Hij is altijd een
+   inperkende container (relative + overflow hidden) zodat een view die
+   tijdens de slide-animatie absoluut gepositioneerd wordt nooit buiten de
+   widget kan uitbreken — ook niet als de opruiming van inline-stijlen door
+   een race net te laat komt. Dit voorkomt de horizontale overflow op mobiel. */
+.eci-stage {
+	position: relative;
+	overflow: hidden;
+}
+
 /* ---- Planner (Google/Calendly-stijl): maandkalender + tijden ---- */
 .eci-scheduler {
 	display: flex;

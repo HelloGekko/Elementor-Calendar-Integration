@@ -320,8 +320,9 @@
 		var enterFrom = 'backward' === dir ? '-100%' : '100%';
 		var oldExit = 'backward' === dir ? '100%' : '-100%';
 
-		stage.style.position = 'relative';
-		stage.style.overflow = 'hidden';
+		// position:relative + overflow:hidden staan permanent op .eci-stage
+		// (zie booking.css), zodat een view nooit buiten de container kan
+		// uitbreken. Hier alleen de hoogte animeren.
 		var oldH = stage.offsetHeight;
 
 		node.style.cssText = '';
@@ -368,8 +369,6 @@
 			oldNode.style.cssText = '';
 			node.style.cssText = '';
 			stage.style.height = '';
-			stage.style.overflow = '';
-			stage.style.position = '';
 			stage.style.transition = '';
 			self.currentView = node;
 		};
