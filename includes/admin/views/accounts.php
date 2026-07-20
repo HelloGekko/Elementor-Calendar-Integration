@@ -46,6 +46,8 @@ defined( 'ABSPATH' ) || exit;
 			<thead>
 				<tr>
 					<th><?php esc_html_e( 'Label', 'elementor-calendar-integration' ); ?></th>
+					<th><?php esc_html_e( 'Voornaam', 'elementor-calendar-integration' ); ?></th>
+					<th><?php esc_html_e( 'Achternaam', 'elementor-calendar-integration' ); ?></th>
 					<th><?php esc_html_e( 'Provider', 'elementor-calendar-integration' ); ?></th>
 					<th><?php esc_html_e( 'E-mail', 'elementor-calendar-integration' ); ?></th>
 					<th><?php esc_html_e( 'Agenda-ID', 'elementor-calendar-integration' ); ?></th>
@@ -60,6 +62,8 @@ defined( 'ABSPATH' ) || exit;
 							<?php wp_nonce_field( 'eci_update_account' ); ?>
 							<input type="hidden" name="account_id" value="<?php echo esc_attr( $id ); ?>">
 							<td><input type="text" name="label" value="<?php echo esc_attr( $account['label'] ?? '' ); ?>" class="regular-text"></td>
+							<td><input type="text" name="first_name" value="<?php echo esc_attr( $account['first_name'] ?? '' ); ?>" class="regular-text" placeholder="<?php esc_attr_e( 'Voornaam', 'elementor-calendar-integration' ); ?>"></td>
+							<td><input type="text" name="last_name" value="<?php echo esc_attr( $account['last_name'] ?? '' ); ?>" class="regular-text" placeholder="<?php esc_attr_e( 'Achternaam', 'elementor-calendar-integration' ); ?>"></td>
 							<td><?php echo esc_html( ucfirst( $account['provider'] ?? '' ) ); ?></td>
 							<td><?php echo esc_html( $account['email'] ?? '' ); ?></td>
 							<td>
@@ -82,6 +86,9 @@ defined( 'ABSPATH' ) || exit;
 		</table>
 		<p class="description">
 			<?php esc_html_e( 'Agenda-ID leeg laten gebruikt de standaardagenda. Voor Google kun je hier een specifiek agenda-adres invullen (bijv. een gedeelde agenda).', 'elementor-calendar-integration' ); ?>
+		</p>
+		<p class="description">
+			<?php esc_html_e( 'Voornaam en achternaam kun je in de widget (agenda-titel en e-mails) gebruiken via de variabelen {{agent_first_name}}, {{agent_last_name}} en {{agent_name}}.', 'elementor-calendar-integration' ); ?>
 		</p>
 	<?php endif; ?>
 </div>

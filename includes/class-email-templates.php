@@ -39,7 +39,40 @@ class Email_Templates {
 			'{{manage_block}}' => __( 'Volledige "Beheer je afspraak"-regel', 'elementor-calendar-integration' ),
 			'{{all_fields}}'   => __( 'Tabel met alle ingevulde velden', 'elementor-calendar-integration' ),
 			'{{field:Label}}'  => __( 'Eén specifiek veld op naam, bv. {{field:Bedrijf}}', 'elementor-calendar-integration' ),
+			'{{agent_first_name}}' => __( 'Voornaam van de agenda (Accounts)', 'elementor-calendar-integration' ),
+			'{{agent_last_name}}'  => __( 'Achternaam van de agenda (Accounts)', 'elementor-calendar-integration' ),
+			'{{agent_name}}'   => __( 'Volledige naam van de agenda (voor + achter)', 'elementor-calendar-integration' ),
+			'{{agent_label}}'  => __( 'Label van de agenda (Accounts)', 'elementor-calendar-integration' ),
 			'{{site_name}}'    => __( 'Naam van de website', 'elementor-calendar-integration' ),
+		);
+	}
+
+	/**
+	 * Haal de naamvelden van het gekoppelde account (de "agenda") op.
+	 *
+	 * @param array $booking Boeking(-achtige) array met account_id.
+	 * @return array met sleutels first, last, full, label.
+	 */
+	private static function agent_names( array $booking ) {
+		$first = '';
+		$last  = '';
+		$label = '';
+
+		$account_id = isset( $booking['account_id'] ) ? $booking['account_id'] : '';
+		if ( $account_id ) {
+			$account = Settings::account( $account_id );
+			if ( is_array( $account ) ) {
+				$first = isset( $account['first_name'] ) ? (string) $account['first_name'] : '';
+				$last  = isset( $account['last_name'] ) ? (string) $account['last_name'] : '';
+				$label = isset( $account['label'] ) ? (string) $account['label'] : '';
+			}
+		}
+
+		return array(
+			'first' => $first,
+			'last'  => $last,
+			'full'  => trim( $first . ' ' . $last ),
+			'label' => $label,
 		);
 	}
 
@@ -58,6 +91,9 @@ class Email_Templates {
 			'{{time}}'     => __( 'Starttijd', 'elementor-calendar-integration' ),
 			'{{location}}' => __( 'Locatie/type (Online, adres, Telefonisch)', 'elementor-calendar-integration' ),
 			'{{field:Label}}' => __( 'Eén specifiek veld, bv. {{field:Bedrijf}}', 'elementor-calendar-integration' ),
+			'{{agent_first_name}}' => __( 'Voornaam van de agenda (Accounts)', 'elementor-calendar-integration' ),
+			'{{agent_name}}' => __( 'Volledige naam van de agenda', 'elementor-calendar-integration' ),
+			'{{agent_label}}' => __( 'Label van de agenda', 'elementor-calendar-integration' ),
 			'{{site_name}}' => __( 'Naam van de website', 'elementor-calendar-integration' ),
 		);
 	}
@@ -138,8 +174,13 @@ class Email_Templates {
 		}
 
 		$start = Formatter::to_local( $booking['start_utc'] );
+		$agent = self::agent_names( $booking );
 
 		return array(
+			'{{agent_first_name}}' => esc_html( $agent['first'] ),
+			'{{agent_last_name}}'  => esc_html( $agent['last'] ),
+			'{{agent_name}}'       => esc_html( $agent['full'] ),
+			'{{agent_label}}'      => esc_html( $agent['label'] ),
 			'{{name}}'          => esc_html( $booking['customer_name'] ),
 			'{{email}}'         => esc_html( $booking['customer_email'] ),
 			'{{phone}}'         => esc_html( $booking['customer_phone'] ),
@@ -214,8 +255,13 @@ class Email_Templates {
 			$template
 		);
 
-		$start = Formatter::to_local( $booking['start_utc'] );
+		$start  = Formatter::to_local( $booking['start_utc'] );
+		$agent  = self::agent_names( $booking );
 		$values = array(
+			'{{agent_first_name}}' => $agent['first'],
+			'{{agent_last_name}}'  => $agent['last'],
+			'{{agent_name}}'       => $agent['full'],
+			'{{agent_label}}'      => $agent['label'],
 			'{{service}}'   => (string) $booking['service_title'],
 			'{{name}}'      => (string) $booking['customer_name'],
 			'{{email}}'     => (string) $booking['customer_email'],

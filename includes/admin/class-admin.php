@@ -182,6 +182,8 @@ class Admin {
 		$account = Settings::account( $id );
 		if ( $account ) {
 			$account['label']       = sanitize_text_field( wp_unslash( $_POST['label'] ?? '' ) );
+			$account['first_name']  = sanitize_text_field( wp_unslash( $_POST['first_name'] ?? '' ) );
+			$account['last_name']   = sanitize_text_field( wp_unslash( $_POST['last_name'] ?? '' ) );
 			$account['calendar_id'] = sanitize_text_field( wp_unslash( $_POST['calendar_id'] ?? '' ) );
 			Settings::save_account( $id, $account );
 			set_transient( 'eci_admin_notice', array( 'type' => 'success', 'message' => __( 'Account bijgewerkt.', 'elementor-calendar-integration' ) ), 60 );

@@ -75,6 +75,7 @@ class Booking_Service {
 			: Email_Templates::default_event_title();
 
 		$title_source = array(
+			'account_id'     => $account['id'],
 			'customer_name'  => $request['customer_name'],
 			'customer_email' => $request['customer_email'],
 			'customer_phone' => $request['customer_phone'],
@@ -244,6 +245,7 @@ class Booking_Service {
 		$event_title = Email_Templates::render_plain(
 			$title_template,
 			array(
+				'account_id'     => $booking['account_id'],
 				'customer_name'  => $booking['customer_name'],
 				'customer_email' => $booking['customer_email'],
 				'customer_phone' => $booking['customer_phone'],
