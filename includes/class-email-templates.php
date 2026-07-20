@@ -44,6 +44,34 @@ class Email_Templates {
 	}
 
 	/**
+	 * Variabelen die zinvol zijn voor de agenda-titel (plein tekst).
+	 *
+	 * @return array token => omschrijving
+	 */
+	public static function title_tokens() {
+		return array(
+			'{{service}}'  => __( 'Naam van de afspraak', 'elementor-calendar-integration' ),
+			'{{name}}'     => __( 'Naam van de bezoeker', 'elementor-calendar-integration' ),
+			'{{email}}'    => __( 'E-mailadres van de bezoeker', 'elementor-calendar-integration' ),
+			'{{phone}}'    => __( 'Telefoonnummer', 'elementor-calendar-integration' ),
+			'{{date}}'     => __( 'Datum', 'elementor-calendar-integration' ),
+			'{{time}}'     => __( 'Starttijd', 'elementor-calendar-integration' ),
+			'{{location}}' => __( 'Locatie/type (Online, adres, Telefonisch)', 'elementor-calendar-integration' ),
+			'{{field:Label}}' => __( 'Eén specifiek veld, bv. {{field:Bedrijf}}', 'elementor-calendar-integration' ),
+			'{{site_name}}' => __( 'Naam van de website', 'elementor-calendar-integration' ),
+		);
+	}
+
+	/**
+	 * Standaard agenda-titel (behoudt het oude gedrag: dienst — naam).
+	 *
+	 * @return string
+	 */
+	public static function default_event_title() {
+		return '{{service}} — {{name}}';
+	}
+
+	/**
 	 * Standaard onderwerp voor de bezoeker.
 	 *
 	 * @return string
@@ -159,6 +187,54 @@ class Email_Templates {
 		$template = str_replace( '[all-fields]', $values['{{all_fields}}'], $template );
 
 		return strtr( $template, $values );
+	}
+
+	/**
+	 * Render een template als platte tekst (voor de agenda-titel of andere
+	 * niet-HTML velden). Waarden worden NIET ge-escaped, want dit is geen HTML.
+	 *
+	 * @param string $template Template met tokens.
+	 * @param array  $booking  Boeking(-achtige) array.
+	 * @return string
+	 */
+	public static function render_plain( $template, array $booking ) {
+		$template = (string) $template;
+
+		// Specifiek veld: {{field:Label}}.
+		$template = preg_replace_callback(
+			'/\{\{\s*field\s*:\s*([^}]+?)\s*\}\}/',
+			function ( $m ) use ( $booking ) {
+				$label = trim( $m[1] );
+				if ( isset( $booking['fields'][ $label ] ) ) {
+					$val = $booking['fields'][ $label ];
+					return is_array( $val ) ? implode( ', ', $val ) : (string) $val;
+				}
+				return '';
+			},
+			$template
+		);
+
+		$start = Formatter::to_local( $booking['start_utc'] );
+		$values = array(
+			'{{service}}'   => (string) $booking['service_title'],
+			'{{name}}'      => (string) $booking['customer_name'],
+			'{{email}}'     => (string) $booking['customer_email'],
+			'{{phone}}'     => (string) $booking['customer_phone'],
+			'{{date}}'      => Formatter::human_date( $start ),
+			'{{time}}'      => $start->format( 'H:i' ),
+			'{{datetime}}'  => Formatter::human_range( $booking['start_utc'], $booking['end_utc'] ),
+			'{{duration}}'  => (string) (int) $booking['duration_min'],
+			'{{location}}'  => isset( $booking['fields']['Locatie'] ) ? (string) $booking['fields']['Locatie'] : '',
+			'{{site_name}}' => get_bloginfo( 'name' ),
+		);
+
+		$result = strtr( $template, $values );
+
+		// Ruim overgebleven onbekende tokens en dubbele spaties netjes op.
+		$result = preg_replace( '/\{\{[^}]*\}\}/', '', $result );
+		$result = trim( preg_replace( '/\s{2,}/', ' ', $result ) );
+
+		return $result;
 	}
 
 	/**

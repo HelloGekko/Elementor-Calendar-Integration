@@ -67,9 +67,37 @@ class Booking_Service {
 
 		$service_title = $request['service_title'] ? $request['service_title'] : __( 'Afspraak', 'elementor-calendar-integration' );
 
+		// Agenda-titel: gebruik het (ondertekende) sjabloon uit de widget met
+		// variabelen; val terug op het standaardgedrag "dienst — naam".
+		$email_config  = isset( $request['email_config'] ) && is_array( $request['email_config'] ) ? $request['email_config'] : null;
+		$title_template = ( $email_config && ! empty( $email_config['event_title'] ) )
+			? $email_config['event_title']
+			: Email_Templates::default_event_title();
+
+		$title_source = array(
+			'customer_name'  => $request['customer_name'],
+			'customer_email' => $request['customer_email'],
+			'customer_phone' => $request['customer_phone'],
+			'service_title'  => $service_title,
+			'start_utc'      => $start_utc,
+			'end_utc'        => $end_utc,
+			'duration_min'   => $duration,
+			'fields'         => is_array( $request['fields'] ) ? $request['fields'] : array(),
+		);
+		$event_title = Email_Templates::render_plain( $title_template, $title_source );
+		if ( '' === $event_title ) {
+			$event_title = $service_title;
+		}
+
+		// Bewaar het titel-sjabloon (interne sleutel) zodat verzetten later
+		// dezelfde titel opbouwt.
+		if ( is_array( $request['fields'] ) ) {
+			$request['fields']['_event_title_tpl'] = $title_template;
+		}
+
 		// Event opbouwen.
 		$event = array(
-			'title'          => $service_title . ' — ' . $request['customer_name'],
+			'title'          => $event_title,
 			'description'    => self::build_description( $request ),
 			'start'          => $start,
 			'end'            => $end,
@@ -122,7 +150,6 @@ class Booking_Service {
 		 */
 		do_action( 'eci_booking_created', $booking, $account );
 
-		$email_config = isset( $request['email_config'] ) && is_array( $request['email_config'] ) ? $request['email_config'] : null;
 		Mailer::send_confirmation( $booking, $account, $email_config );
 
 		return $booking;
@@ -211,10 +238,30 @@ class Booking_Service {
 			$provider->delete_event( $account, $booking['event_id'] );
 		}
 
+		$title_template = ( ! empty( $booking['fields']['_event_title_tpl'] ) )
+			? $booking['fields']['_event_title_tpl']
+			: Email_Templates::default_event_title();
+		$event_title = Email_Templates::render_plain(
+			$title_template,
+			array(
+				'customer_name'  => $booking['customer_name'],
+				'customer_email' => $booking['customer_email'],
+				'customer_phone' => $booking['customer_phone'],
+				'service_title'  => $booking['service_title'],
+				'start_utc'      => $start_utc,
+				'end_utc'        => $end_utc,
+				'duration_min'   => $booking['duration_min'],
+				'fields'         => is_array( $booking['fields'] ) ? $booking['fields'] : array(),
+			)
+		);
+		if ( '' === $event_title ) {
+			$event_title = $booking['service_title'];
+		}
+
 		$created = $provider->create_event(
 			$account,
 			array(
-				'title'          => $booking['service_title'] . ' — ' . $booking['customer_name'],
+				'title'          => $event_title,
 				'description'    => $booking['service_title'],
 				'start'          => $start,
 				'end'            => $end,

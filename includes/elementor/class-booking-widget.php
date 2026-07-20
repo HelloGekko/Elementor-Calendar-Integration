@@ -214,6 +214,33 @@ class Booking_Widget extends \Elementor\Widget_Base {
 		);
 
 		$this->add_control(
+			'event_title',
+			array(
+				'label'       => __( 'Titel in de agenda', 'elementor-calendar-integration' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => Email_Templates::default_event_title(),
+				'label_block' => true,
+				'placeholder' => Email_Templates::default_event_title(),
+				'description' => __( 'Zo verschijnt de afspraak in de agenda. Gebruik variabelen zoals hieronder.', 'elementor-calendar-integration' ),
+			)
+		);
+
+		// Beschikbare variabelen voor de agenda-titel.
+		$title_vars  = '<div style="line-height:1.9;font-size:11px;">';
+		foreach ( Email_Templates::title_tokens() as $token => $desc ) {
+			$title_vars .= '<code>' . esc_html( $token ) . '</code> — ' . esc_html( $desc ) . '<br>';
+		}
+		$title_vars .= '</div>';
+		$title_vars  = str_replace( array( '{{', '}}' ), array( '&#123;&#123;', '&#125;&#125;' ), $title_vars );
+		$this->add_control(
+			'event_title_vars',
+			array(
+				'type' => Controls_Manager::RAW_HTML,
+				'raw'  => $title_vars,
+			)
+		);
+
+		$this->add_control(
 			'duration',
 			array(
 				'label'   => __( 'Duur (minuten)', 'elementor-calendar-integration' ),
@@ -1996,6 +2023,7 @@ class Booking_Widget extends \Elementor\Widget_Base {
 			'organizer_to'      => (string) $settings['organizer_to'],
 			'organizer_subject' => (string) $settings['organizer_subject'],
 			'organizer_body'    => (string) $settings['organizer_body'],
+			'event_title'       => isset( $settings['event_title'] ) ? (string) $settings['event_title'] : '',
 		);
 
 		$types = $this->build_types( $settings['appointment_types'] );

@@ -471,6 +471,7 @@ class Rest_Controller {
 			'organizer_to'      => isset( $config['organizer_to'] ) ? sanitize_email( (string) $config['organizer_to'] ) : '',
 			'organizer_subject' => isset( $config['organizer_subject'] ) ? (string) $config['organizer_subject'] : '',
 			'organizer_body'    => isset( $config['organizer_body'] ) ? wp_kses_post( (string) $config['organizer_body'] ) : '',
+			'event_title'       => isset( $config['event_title'] ) ? sanitize_text_field( (string) $config['event_title'] ) : '',
 		);
 	}
 
