@@ -82,6 +82,7 @@ class Booking_Widget extends \Elementor\Widget_Base {
 		$this->register_field_controls();
 		$this->register_email_controls();
 		$this->register_integration_controls();
+		$this->register_ga4_controls();
 		$this->register_redirect_controls();
 		$this->register_text_controls();
 		$this->register_style_controls();
@@ -857,6 +858,212 @@ class Booking_Widget extends \Elementor\Widget_Base {
 		);
 
 		$this->end_controls_section();
+	}
+
+	/**
+	 * Content: GA4-conversie. Vuurt een event af richting Google Analytics 4
+	 * (via de GTM-dataLayer of rechtstreeks via gtag.js) op het moment dat de
+	 * boeking daadwerkelijk gelukt is — zelfde aanpak als de plugin
+	 * "Elementor Form Conversions for GA4".
+	 */
+	private function register_ga4_controls() {
+		$this->start_controls_section(
+			'section_ga4',
+			array(
+				'label' => __( 'GA4-conversie', 'elementor-calendar-integration' ),
+				'tab'   => Controls_Manager::TAB_CONTENT,
+			)
+		);
+
+		$this->add_control(
+			'ga4_enabled',
+			array(
+				'label'        => __( 'GA4-event sturen na boeking', 'elementor-calendar-integration' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'label_on'     => __( 'Ja', 'elementor-calendar-integration' ),
+				'label_off'    => __( 'Nee', 'elementor-calendar-integration' ),
+				'return_value' => 'yes',
+				'default'      => '',
+				'description'  => __( 'Vuurt het event af zodra de boeking daadwerkelijk is bevestigd — vóór een eventuele redirect, dus geen bedankpagina-trigger nodig.', 'elementor-calendar-integration' ),
+			)
+		);
+
+		$this->add_control(
+			'ga4_event_name',
+			array(
+				'label'       => __( 'Eventnaam', 'elementor-calendar-integration' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => 'book_appointment',
+				'placeholder' => 'book_appointment',
+				'description' => __( 'GA4-eventnaam: letters, cijfers en underscores, beginnend met een letter (max. 40 tekens). Bijvoorbeeld book_appointment of generate_lead.', 'elementor-calendar-integration' ),
+				'condition'   => array( 'ga4_enabled' => 'yes' ),
+				'dynamic'     => array( 'active' => false ),
+				'ai'          => array( 'active' => false ),
+			)
+		);
+
+		$this->add_control(
+			'ga4_mode',
+			array(
+				'label'       => __( 'Versturen via', 'elementor-calendar-integration' ),
+				'type'        => Controls_Manager::SELECT,
+				'options'     => array(
+					'auto'      => __( 'Automatisch detecteren', 'elementor-calendar-integration' ),
+					'datalayer' => __( 'Google Tag Manager (dataLayer)', 'elementor-calendar-integration' ),
+					'gtag'      => __( 'GA4 direct (gtag.js)', 'elementor-calendar-integration' ),
+				),
+				'default'     => 'auto',
+				'description' => __( 'Bij GTM maak je een Custom Event-trigger met exact deze eventnaam en koppel je daar je GA4-gebeurtenistag aan.', 'elementor-calendar-integration' ),
+				'condition'   => array( 'ga4_enabled' => 'yes' ),
+			)
+		);
+
+		$this->add_control(
+			'ga4_value',
+			array(
+				'label'       => __( 'Conversiewaarde', 'elementor-calendar-integration' ),
+				'type'        => Controls_Manager::NUMBER,
+				'min'         => 0,
+				'step'        => 0.01,
+				'description' => __( 'Optioneel. Wordt meegestuurd als de parameter "value".', 'elementor-calendar-integration' ),
+				'condition'   => array( 'ga4_enabled' => 'yes' ),
+			)
+		);
+
+		$this->add_control(
+			'ga4_currency',
+			array(
+				'label'       => __( 'Valuta', 'elementor-calendar-integration' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => 'EUR',
+				'placeholder' => 'EUR',
+				'description' => __( 'ISO 4217-code. Wordt alleen meegestuurd samen met een conversiewaarde.', 'elementor-calendar-integration' ),
+				'condition'   => array( 'ga4_enabled' => 'yes' ),
+				'dynamic'     => array( 'active' => false ),
+				'ai'          => array( 'active' => false ),
+			)
+		);
+
+		$ga4_repeater = new Repeater();
+		$ga4_repeater->add_control(
+			'param_key',
+			array(
+				'label'       => __( 'Parameternaam', 'elementor-calendar-integration' ),
+				'type'        => Controls_Manager::TEXT,
+				'placeholder' => 'product_name',
+				'dynamic'     => array( 'active' => false ),
+				'ai'          => array( 'active' => false ),
+			)
+		);
+		$ga4_repeater->add_control(
+			'param_value',
+			array(
+				'label'   => __( 'Waarde', 'elementor-calendar-integration' ),
+				'type'    => Controls_Manager::TEXT,
+				'dynamic' => array( 'active' => true ),
+				'ai'      => array( 'active' => false ),
+			)
+		);
+
+		$this->add_control(
+			'ga4_params',
+			array(
+				'label'         => __( 'Extra eventparameters', 'elementor-calendar-integration' ),
+				'type'          => Controls_Manager::REPEATER,
+				'fields'        => $ga4_repeater->get_controls(),
+				'title_field'   => '{{{ param_key }}}',
+				'prevent_empty' => false,
+				'description'   => __( 'service_title, appointment_type en booking_start worden automatisch meegestuurd.', 'elementor-calendar-integration' ),
+				'condition'     => array( 'ga4_enabled' => 'yes' ),
+			)
+		);
+
+		$this->add_control(
+			'ga4_debug',
+			array(
+				'label'        => __( 'Debug-logging in console', 'elementor-calendar-integration' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'return_value' => 'yes',
+				'default'      => '',
+				'description'  => __( 'Logt het afgevuurde event in de browserconsole. Handig tijdens het testen; zet dit uit in productie.', 'elementor-calendar-integration' ),
+				'condition'    => array( 'ga4_enabled' => 'yes' ),
+			)
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Beperk een naam tot de GA4-regels voor event-/parameternamen:
+	 * alfanumeriek + underscore, beginnend met een letter, max. 40 tekens.
+	 *
+	 * @param string $name Ruwe naam.
+	 * @return string
+	 */
+	private static function sanitize_ga4_name( $name ) {
+		$name = preg_replace( '/[^A-Za-z0-9_]/', '_', trim( (string) $name ) );
+		$name = trim( $name, '_' );
+
+		if ( '' === $name ) {
+			return '';
+		}
+
+		if ( ! preg_match( '/^[A-Za-z]/', $name ) ) {
+			$name = 'e_' . $name;
+		}
+
+		return substr( $name, 0, 40 );
+	}
+
+	/**
+	 * Bouw de GA4-configuratie voor de front-end op basis van de widget-instellingen.
+	 *
+	 * @param array $settings Widget-instellingen.
+	 * @return array|null Null als GA4-tracking uit staat.
+	 */
+	private function build_ga4( $settings ) {
+		if ( empty( $settings['ga4_enabled'] ) || 'yes' !== $settings['ga4_enabled'] ) {
+			return null;
+		}
+
+		$event_name = self::sanitize_ga4_name( isset( $settings['ga4_event_name'] ) ? $settings['ga4_event_name'] : '' );
+		if ( '' === $event_name ) {
+			$event_name = 'book_appointment';
+		}
+
+		$mode = isset( $settings['ga4_mode'] ) ? $settings['ga4_mode'] : 'auto';
+		if ( ! in_array( $mode, array( 'auto', 'datalayer', 'gtag' ), true ) ) {
+			$mode = 'auto';
+		}
+
+		$ga4 = array(
+			'event' => $event_name,
+			'mode'  => $mode,
+			'debug' => ( isset( $settings['ga4_debug'] ) && 'yes' === $settings['ga4_debug'] ) ? 1 : 0,
+		);
+
+		if ( isset( $settings['ga4_value'] ) && '' !== $settings['ga4_value'] && is_numeric( $settings['ga4_value'] ) ) {
+			$ga4['value'] = (float) $settings['ga4_value'];
+
+			$currency        = isset( $settings['ga4_currency'] ) ? strtoupper( preg_replace( '/[^A-Za-z]/', '', (string) $settings['ga4_currency'] ) ) : '';
+			$ga4['currency'] = ( '' !== $currency ) ? $currency : 'EUR';
+		}
+
+		$params = array();
+		if ( ! empty( $settings['ga4_params'] ) && is_array( $settings['ga4_params'] ) ) {
+			foreach ( $settings['ga4_params'] as $row ) {
+				$key = isset( $row['param_key'] ) ? self::sanitize_ga4_name( $row['param_key'] ) : '';
+				if ( '' === $key ) {
+					continue;
+				}
+				$params[ $key ] = isset( $row['param_value'] ) ? (string) $row['param_value'] : '';
+			}
+		}
+		if ( ! empty( $params ) ) {
+			$ga4['params'] = $params;
+		}
+
+		return $ga4;
 	}
 
 	/**
@@ -2055,6 +2262,7 @@ class Booking_Widget extends \Elementor\Widget_Base {
 			'btn_icon_pos' => $icon_pos,
 			'email'      => $email,
 			'email_sig'  => Email_Templates::sign( $email ),
+			'ga4'        => $this->build_ga4( $settings ),
 		);
 
 		$heading = ( ! empty( $texts['show_heading'] ) && isset( $texts['heading'] ) ) ? $texts['heading'] : '';

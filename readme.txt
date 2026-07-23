@@ -4,7 +4,7 @@ Tags: elementor, booking, appointments, google calendar, microsoft, outlook
 Requires at least: 6.0
 Tested up to: 6.5
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -24,6 +24,7 @@ Elementor Calendar Integration voegt een boekings-widget toe aan Elementor waarm
 * Automatische bevestigings- en annuleringsmails met .ics-bijlage.
 * Boekingen worden opgeslagen in WordPress met een beheeroverzicht en CSV-export.
 * Bezoekers kunnen hun afspraak zelf annuleren of verzetten via een beveiligde link ([eci_manage]).
+* GA4-conversietracking per widget: vuur een GA4-event af (via de GTM-dataLayer of gtag.js) op het moment dat de boeking daadwerkelijk bevestigd is, incl. eventnaam, conversiewaarde en extra parameters.
 * Vaste tijdzone: Europe/Amsterdam. Interface in het Nederlands.
 * OAuth-tokens worden versleuteld opgeslagen.
 
@@ -46,6 +47,9 @@ Nee. Google biedt geen publieke API voor de Afsprakenplanner. Deze plugin bouwt 
 De plugin gebruikt de Microsoft Graph Calendar API en werkt met vrijwel elk Microsoft 365-account met een agenda (geen aparte Bookings-licentie nodig).
 
 == Changelog ==
+
+= 1.1.0 =
+* Nieuw: sectie "GA4-conversie" in de boekings-widget. Stuurt een GA4-event (via de GTM-dataLayer of rechtstreeks via gtag.js, met automatische detectie) zodra een boeking daadwerkelijk is bevestigd — vóór een eventuele redirect. Configureerbaar per widget: eventnaam, conversiewaarde + valuta, extra eventparameters en debug-logging. service_title, appointment_type en booking_start worden automatisch meegestuurd.
 
 = 1.0.0 =
 * Eerste release: Google- en Microsoft-koppeling, Elementor-widget, beschikbaarheids-engine, e-mails, beheeroverzicht en annuleren/verzetten.

@@ -730,13 +730,111 @@
 				msg.className = 'eci-form__msg eci-error';
 				return;
 			}
-			// Redirect indien ingesteld.
-			if ( self.data.redirect ) {
-				window.location.href = self.data.redirect;
-				return;
-			}
-			self.goSuccess( res.booking );
+			self.trackConversion( function () {
+				// Redirect indien ingesteld.
+				if ( self.data.redirect ) {
+					window.location.href = self.data.redirect;
+					return;
+				}
+				self.goSuccess( res.booking );
+			} );
 		} );
+	};
+
+	/**
+	 * GA4-conversie: push het geconfigureerde event naar de GTM-dataLayer of
+	 * rechtstreeks via gtag.js, op het moment dat de boeking gelukt is.
+	 * Roept `then` aan zodra het event onderweg is; bij een redirect wachten
+	 * we kort op GTM (eventCallback) zodat de hit de navigatie overleeft.
+	 */
+	BookingWidget.prototype.trackConversion = function ( then ) {
+		var ga4 = this.data.ga4;
+		if ( ! ga4 || ! ga4.event ) {
+			then();
+			return;
+		}
+
+		var params = {
+			service_title: this.data.service || '',
+			booking_widget_id: this.data.el || ''
+		};
+		if ( this.appt && this.appt.label ) {
+			params.appointment_type = this.appt.label;
+		}
+		if ( this.selected && this.selected.start ) {
+			params.booking_start = this.selected.start;
+		}
+		if ( 'number' === typeof ga4.value && isFinite( ga4.value ) ) {
+			params.value = ga4.value;
+			params.currency = ga4.currency || 'EUR';
+		}
+		if ( ga4.params ) {
+			for ( var key in ga4.params ) {
+				if ( Object.prototype.hasOwnProperty.call( ga4.params, key ) ) {
+					params[ key ] = ga4.params[ key ];
+				}
+			}
+		}
+
+		var mode = ga4.mode || 'auto';
+		if ( 'auto' === mode ) {
+			if ( window.google_tag_manager ) {
+				mode = 'datalayer';
+			} else if ( 'function' === typeof window.gtag ) {
+				mode = 'gtag';
+			} else {
+				// GTM laadt mogelijk nog; pushes wachten netjes in de array.
+				mode = 'datalayer';
+			}
+		}
+
+		var debug = function () {
+			if ( ga4.debug && window.console && window.console.info ) {
+				window.console.info( '[ECI GA4] Event "' + ga4.event + '" via ' + mode, params );
+			}
+		};
+
+		if ( 'gtag' === mode && 'function' === typeof window.gtag ) {
+			// Beacon-transport overleeft een directe redirect naar een bedankpagina.
+			params.transport_type = 'beacon';
+			window.gtag( 'event', ga4.event, params );
+			debug();
+			then();
+			return;
+		}
+
+		mode = 'datalayer';
+		window.dataLayer = window.dataLayer || [];
+
+		var payload = { event: ga4.event };
+		for ( var p in params ) {
+			if ( Object.prototype.hasOwnProperty.call( params, p ) ) {
+				payload[ p ] = params[ p ];
+			}
+		}
+
+		if ( this.data.redirect ) {
+			// Wacht tot GTM de tags heeft afgevuurd (of de time-out verstrijkt)
+			// voordat de redirect de pagina verlaat; anders kan de hit verloren gaan.
+			var finished = false;
+			var done = function () {
+				if ( finished ) {
+					return;
+				}
+				finished = true;
+				then();
+			};
+			payload.eventCallback = done;
+			payload.eventTimeout = 800;
+			window.dataLayer.push( payload );
+			debug();
+			window.setTimeout( done, 1000 ); // Vangnet als GTM ontbreekt of traag is.
+			return;
+		}
+
+		window.dataLayer.push( payload );
+		debug();
+		then();
 	};
 
 	BookingWidget.prototype.goSuccess = function ( booking ) {
